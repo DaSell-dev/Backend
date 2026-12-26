@@ -1,0 +1,10 @@
+ListingQueryRepositoryTest 반경_검색은_GIST_인덱스를_탄다 (매물 2만 개 + 테스트 매물, ANALYZE 후)
+SQL: select l1_0.id,l1_0.buyer_id,l1_0.category_id,l1_0.created_at,l1_0.deleted_at,l1_0.description,l1_0.location,l1_0.price,l1_0.region_name,l1_0.sale_type,l1_0.seller_id,l1_0.status,l1_0.title,l1_0.updated_at from listing l1_0 where l1_0.deleted_at is null and st_dwithin(l1_0.location,geography(st_setsrid(st_makepoint(?,?),4326)),?)=true order by l1_0.id desc fetch first ? rows only
+PLAN:
+Limit  (cost=85.29..85.29 rows=2 width=133)
+  ->  Sort  (cost=85.29..85.29 rows=2 width=133)
+        Sort Key: id DESC
+        ->  Bitmap Heap Scan on listing l1_0  (cost=4.44..85.28 rows=2 width=133)
+              Filter: ((deleted_at IS NULL) AND st_dwithin(location, '0101000020E6100000A7E8482EFFA15F40728A8EE4F2BF4040'::geography, '3000'::double precision, true))
+              ->  Bitmap Index Scan on idx_listing_location  (cost=0.00..4.44 rows=5 width=0)
+                    Index Cond: (location && _st_expand('0101000020E6100000A7E8482EFFA15F40728A8EE4F2BF4040'::geography, '3000'::double precision))
