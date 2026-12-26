@@ -1,4 +1,6 @@
-# dasell
+# DaSell (다셀)
+
+- 화면과 문서의 이름은 DaSell. 패키지, DB, 폴더처럼 코드에서 쓰는 이름만 소문자 dasell
 
 - 기획, 정책, 설계의 원본은 노션: https://app.notion.com/p/4428d842fc0e81738f87e8e16a83765b
 - DB 스키마의 원본은 src/main/resources/db/migration. 이미 적용된 파일은 고치지 않고 새 V 파일을 추가한다. 스키마가 바뀌면 노션 "ERD 설계"도 같이 고친다

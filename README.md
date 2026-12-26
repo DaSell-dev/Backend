@@ -1,6 +1,6 @@
-# 다셀 (dasell)
+# DaSell (다셀)
 
-다 sell, 다셀. 동네 중고거래 + 안전결제 백엔드. Java 21, Spring Boot 4, PostgreSQL + PostGIS, Redis, Kafka.
+다 sell, DaSell. 동네 중고거래 + 안전결제 백엔드. Java 21, Spring Boot 4, PostgreSQL + PostGIS, Redis, Kafka.
 
 ## 숫자로 확인한 것
 
