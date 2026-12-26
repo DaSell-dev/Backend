@@ -54,5 +54,18 @@ dependencies {
 }
 
 tasks.named('test') {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        excludeTags 'experiment'
+    }
+}
+
+// 방식별 전후 숫자를 재는 실험. 결과는 build/experiments, 기록은 docs/records
+tasks.register('experiment', Test) {
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'experiment'
+    }
+    outputs.upToDateWhen { false }
 }

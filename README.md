@@ -2,12 +2,17 @@
 
 다 sell, 다셀. 동네 중고거래 + 안전결제 백엔드. Java 21, Spring Boot 4, PostgreSQL + PostGIS, Redis, Kafka.
 
+## 숫자로 확인한 것
+
+- 구매자 100명의 제안을 동시에 수락: 조회 후 수정은 매물 50개 **전부 중복 예약**, 조건부 UPDATE는 **중복 0** ([측정 기록](docs/records/README.md))
+
 ## 실행
 
 Docker를 켠 뒤:
 
     ./gradlew bootRun   # PostgreSQL 15432, Redis 16380, Kafka 19092를 자동으로 띄운다
     ./gradlew test      # Testcontainers로 따로 띄워서 테스트한다
+    ./gradlew experiment # 방식별 전후 숫자를 다시 잰다
 
 - Swagger: http://localhost:8080/swagger-ui/index.html
 - 상태 확인: http://localhost:8080/actuator/health
