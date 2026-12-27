@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DaSell 디자인 v2</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* 로고 04(바이올렛 + 탠저린 점) 기준. 대표색 하나, 탠저린은 기한·경매·점에만 */
+:root {
+  --paper: #f4f2ee; --surface: #fbfaf8; --sunk: #ebe8e2; --ink: #1b1a1f; --muted: #6f6b74; --line: #e2ded6;
+  --brand: #4B26C8; --brand-ink: #ffffff; --brand-soft: #ebe6fb;
+  --dot: #FF632E; --dot-soft: #ffe9e0; --ok: #1f7a4d;
+  --num: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
+  --font: "Pretendard", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+body { font-family: var(--font); background: #d8d5cf; color: var(--ink); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.board { display: flex; flex-wrap: wrap; gap: 48px; padding: 48px; }
+.frame { width: 390px; height: 844px; background: var(--surface); position: relative; overflow: hidden; display: flex; flex-direction: column; }
+.status { height: 44px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; font-size: 14px; font-weight: 600; }
+.status i { font-style: normal; letter-spacing: 1px; }
+.body { flex: 1; overflow: hidden; min-height: 0; }
+.top { height: 52px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+.top h1 { font-size: 17px; font-weight: 700; flex: 1; }
+.back { width: 32px; height: 32px; display: grid; place-items: center; margin-left: -6px; }
+.back svg { width: 22px; height: 22px; }
+
+/* 스플래시: 단색 + 심볼만 */
+.splash { background: var(--brand); display: grid; place-items: center; }
+.splash svg { width: 112px; height: 112px; }
+
+/* 목록 */
+.listtop { display: flex; align-items: center; gap: 10px; padding: 0 16px; height: 56px; }
+.listtop .town { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 2px; }
+.listtop .town svg { width: 18px; height: 18px; }
+.listtop .sp { flex: 1; }
+.listtop .mark { height: 30px; }
+.seg { display: flex; gap: 18px; padding: 0 16px; border-bottom: 1px solid var(--line); font-size: 15px; }
+.seg span { padding: 10px 0 11px; color: var(--muted); }
+.seg span.on { color: var(--ink); font-weight: 700; box-shadow: inset 0 -2px 0 var(--ink); }
+.meta-row { display: flex; justify-content: space-between; padding: 10px 16px 2px; font-size: 13px; color: var(--muted); }
+.row { display: grid; grid-template-columns: 72px 1fr auto; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--line); align-items: start; }
+.ph { width: 72px; height: 72px; border-radius: 6px; background: var(--sunk); }
+.row h3 { font-size: 15px; font-weight: 500; line-height: 1.35; }
+.row .sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.row .right { text-align: right; min-width: 92px; }
+.row .price { font-size: 16px; font-weight: 700; }
+.chip { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-top: 6px; }
+.chip.res { background: var(--sunk); color: var(--ink); }
+.chip.live { background: var(--dot-soft); color: #b53d12; }
+.count { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.tabbar { height: 74px; flex: none; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 0 18px; font-size: 11px; color: var(--muted); background: var(--surface); }
+.tabbar span { display: grid; place-items: center; gap: 3px; }
+.tabbar span.on { color: var(--ink); font-weight: 700; }
+.tabbar svg { width: 22px; height: 22px; }
+.sell { position: absolute; right: 16px; bottom: 90px; height: 48px; padding: 0 18px; border-radius: 24px; background: var(--brand); color: #fff; font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+
+/* 상세 */
+.hero { height: 300px; background: #cfc9bf; position: relative; }
+.hero .idx { position: absolute; right: 14px; bottom: 12px; font-size: 12px; color: #fff; background: rgb(0 0 0 / .45); padding: 3px 8px; border-radius: 10px; }
+.seller { display: grid; grid-template-columns: 40px 1fr; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); align-items: center; }
+.av { width: 40px; height: 40px; border-radius: 50%; background: #b9b2c9; }
+.seller b { font-size: 15px; }
+.seller .stats { display: flex; gap: 12px; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.seller .stats b { font-size: 13px; color: var(--ink); font-weight: 700; }
+.dt { padding: 18px 16px; }
+.dt h2 { font-size: 20px; font-weight: 700; line-height: 1.35; letter-spacing: -0.02em; }
+.dt .sub { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.dt p { font-size: 15px; line-height: 1.7; margin-top: 14px; }
+.dt .facts { font-size: 13px; color: var(--muted); margin-top: 16px; }
+.cta { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 16px 26px; border-top: 1px solid var(--line); background: var(--surface); }
+.cta .p { flex: 1; }
+.cta .p b { font-size: 20px; }
+.cta .p small { display: block; font-size: 12px; color: var(--muted); }
+.btn { height: 50px; padding: 0 20px; border-radius: 8px; background: var(--brand); color: #fff; font-weight: 700; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; }
+.btn.block { width: 100%; }
+.btn.ghost { background: var(--sunk); color: var(--ink); }
+
+/* 채팅 */
+.ctx { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.ctx .ph { width: 44px; height: 44px; }
+.ctx b { font-size: 14px; font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctx span { font-size: 13px; }
+.ctx .offer-btn { height: 34px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--ink); font-size: 13px; font-weight: 700; }
+.thread { background: var(--paper); height: 100%; padding: 14px 14px 0; display: flex; flex-direction: column; gap: 8px; justify-content: flex-end; }
+.m { max-width: 74%; padding: 9px 12px; border-radius: 14px; font-size: 15px; line-height: 1.45; background: var(--surface); }
+.m.me { align-self: flex-end; background: var(--brand); color: #fff; border-bottom-right-radius: 4px; }
+.m.them { border-bottom-left-radius: 4px; }
+.m time { display: block; }
+.card { align-self: flex-end; width: 82%; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.card .h { display: flex; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 700; color: var(--muted); }
+.card .h .st { color: var(--brand); }
+.card dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; padding: 12px; font-size: 14px; }
+.card dt { color: var(--muted); }
+.card dd { text-align: right; font-weight: 600; }
+.card dd.big { font-size: 17px; font-weight: 800; }
+.card .acts { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 0 12px 12px; }
+.card .acts .btn { height: 42px; font-size: 14px; }
+.sys { align-self: center; font-size: 12px; color: var(--muted); text-align: center; line-height: 1.5; padding: 4px 0; }
+.sys b { color: #b53d12; font-weight: 700; }
+.warn { align-self: stretch; background: #fff4ef; border: 1px solid #ffd5c4; border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.5; }
+.warn q { font-weight: 700; quotes: "“" "”"; }
+.compose { flex: none; display: flex; gap: 8px; align-items: center; padding: 10px 12px 26px; border-top: 1px solid var(--line); background: var(--surface); }
+.compose .plus { width: 40px; height: 40px; border-radius: 8px; background: var(--sunk); display: grid; place-items: center; font-size: 20px; }
+.compose .f { flex: 1; height: 40px; border-radius: 20px; background: var(--sunk); display: flex; align-items: center; padding: 0 14px; color: var(--muted); font-size: 15px; }
+
+/* 결제 */
+.pay { padding: 18px 16px; display: grid; gap: 18px; }
+.deadline { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 14px; border-radius: 8px; background: var(--dot-soft); font-size: 14px; color: #8f300d; }
+.deadline b { font-size: 16px; }
+.lines { border-top: 1px solid var(--ink); }
+.ln { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.ln span:first-child { color: var(--muted); }
+.ln.total { border-bottom: 1px solid var(--ink); font-weight: 800; font-size: 17px; }
+.ln.total span:first-child { color: var(--ink); }
+.rule { font-size: 13px; color: var(--muted); line-height: 1.6; }
+.method { display: flex; justify-content: space-between; align-items: center; padding: 14px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; }
+.method span { color: var(--muted); font-size: 13px; }
+
+/* 거래 상태 */
+.head { padding: 22px 16px 18px; }
+.head .when { font-size: 22px; font-weight: 800; line-height: 1.35; letter-spacing: -0.02em; }
+.head .amt { font-size: 15px; margin-top: 8px; color: var(--muted); }
+.head .amt b { color: var(--ink); font-size: 17px; }
+.head .btn { margin-top: 18px; }
+.prog { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0 16px 18px; border-bottom: 8px solid var(--paper); }
+.prog div { font-size: 12px; color: var(--muted); padding-top: 10px; border-top: 3px solid var(--line); margin-right: 3px; }
+.prog div.done { border-color: var(--brand); color: var(--ink); }
+.prog div.now { border-color: var(--brand); color: var(--brand); font-weight: 700; }
+.log { padding: 16px; }
+.log h4 { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+.log ul { padding: 0; }
+.log li { list-style: none; display: flex; justify-content: space-between; font-size: 14px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.log li span:last-child { color: var(--muted); font-size: 13px; }
+.issue { display: block; text-align: center; padding: 18px; font-size: 14px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 16px 16px 0 0; padding: 22px 20px 30px; box-shadow: 0 -8px 30px rgb(0 0 0 / .15); }
+.dim { position: absolute; inset: 0; background: rgb(0 0 0 / .35); }
+.sheet h3 { font-size: 19px; font-weight: 800; }
+.sheet p { font-size: 14px; color: var(--muted); margin-top: 8px; }
+.sheet .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 20px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="icon-d" viewBox="0 0 200 200">{{ICON_INNER}}</symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="t-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="t-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+  <symbol id="t-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="t-me" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<div class="board">
+
+<!-- 0 스플래시 -->
+<div class="frame splash" data-name="0 스플래시">
+  <svg viewBox="45 41 120 120"><use href="#icon-d"/></svg>
+</div>
+
+<!-- 1 목록 -->
+<div class="frame" data-name="1 목록">
+  <div class="status"><span class="num">9:41</span><i>▮▮▮</i></div>
+  <div class="listtop"><span class="town">망원동 <svg><use href="#down"/></svg></span><span class="sp"></span><span class="mark">{{WORDMARK_SMALL}}</span></div>
+  <div class="seg"><span class="on">전체</span><span>경매</span><span>3km</span><span>디지털</span><span>가구</span></div>
+  <div class="body">
+    <div class="meta-row"><span>망원동 3km 안</span><span>최신순</span></div>
+    <div class="row"><div class="ph" style="background:#cdc6bb"></div><div><h3>레오폴드 FC750R 갈축</h3><p class="sub">망원동 · 12분 전</p></div><div class="right"><p class="price num">58,000원</p><p class="count">채팅 3</p></div></div>
+    <div class="row"><div class="ph" style="background:#c3c9c4"></div><div><h3>아이패드 미니 6 64GB 스그</h3><p class="sub">합정동 · 40분 전</p></div><div class="right"><p class="price num">412,000원</p><span class="chip live num">02:14:09</span><p class="count">입찰 7</p></div></div>
+    <div class="row"><div class="ph" style="background:#d6cdc4"></div><div><h3>이케아 포엥 암체어 쿠션 포함</h3><p class="sub">서교동 · 1시간 전</p></div><div class="right"><p class="price num">35,000원</p><span class="chip res">예약중</span></div></div>
+    <div class="row"><div class="ph" style="background:#bfbcc6"></div><div><h3>무인양품 스틸 선반 3단</h3><p class="sub">망원동 · 3시간 전</p></div><div class="right"><p class="price num">20,000원</p><p class="count">관심 5</p></div></div>
+    <div class="row"><div class="ph" style="background:#c9c2b5"></div><div><h3>닌텐도 스위치 OLED 화이트 풀박</h3><p class="sub">성산동 · 어제</p></div><div class="right"><p class="price num">265,000원</p><p class="count">채팅 1</p></div></div>
+    <div class="row"><div class="ph" style="background:#d2cbc0"></div><div><h3>캠핑 의자 2개</h3><p class="sub">망원동 · 어제</p></div><div class="right"><p class="price num">15,000원</p></div></div>
+  </div>
+  <button class="sell">＋ 글쓰기</button>
+  <nav class="tabbar"><span class="on"><svg><use href="#t-home"/></svg>홈</span><span><svg><use href="#t-live"/></svg>경매</span><span><svg><use href="#t-chat"/></svg>채팅</span><span><svg><use href="#t-me"/></svg>나</span></nav>
+</div>
+
+<!-- 2 상세 -->
+<div class="frame" data-name="2 상세">
+  <div class="status" style="position:absolute;left:0;right:0;z-index:1;color:#fff"><span class="num">9:41</span><i>▮▮▮</i></div>
+  <div class="body">
+    <div class="hero"><span class="idx num">1/4</span></div>
+    <div class="seller"><div class="av"></div><div><b>지우</b><div class="stats"><span>거래 <b class="num">23</b></span><span>응답 <b class="num">10분</b></span><span>후기 <b class="num">4.9</b></span></div></div></div>
+    <div class="dt">
+      <h2>레오폴드 FC750R 갈축</h2>
+      <p class="sub">디지털기기 · 망원동 · 12분 전</p>
+      <p>작년 봄에 사서 회사에서만 썼어요. 키캡 번들이랑 박스 있어요. 망원역 근처면 퇴근길에 드릴 수 있어요.</p>
+      <p class="facts">채팅 3 · 관심 8 · 조회 112</p>
+    </div>
+  </div>
+  <div class="cta"><div class="p"><b class="num">58,000원</b><small>안전결제 가능</small></div><button class="btn">거래 제안하기</button></div>
+</div>
+
+<!-- 3 채팅·거래 제안 -->
+<div class="frame" data-name="3 채팅 · 거래 제안">
+  <div class="status"><span class="num">9:41</span><i>▮▮▮</i></div>
+  <div class="top"><span class="back"><svg><use href="#back"/></svg></span><h1>지우</h1></div>
+  <div class="ctx"><div class="ph" style="background:#cdc6bb"></div><div><b>레오폴드 FC750R 갈축</b><span class="num">58,000원</span></div><button class="offer-btn">거래 제안</button></div>
+  <div class="body"><div class="thread">
+    <div class="m me">아직 있어요?</div>
+    <div class="m them">네 있어요 ㅎㅎ 망원역 2번 출구 괜찮으세요?</div>
+    <div class="warn">상대가 <q>카톡으로 얘기해요</q>처럼 다른 메신저로 옮기자고 하면 거래하지 마세요. 가장 흔한 사기 수법이에요.</div>
+    <div class="card">
+      <div class="h"><span>거래 제안</span><span class="st">수락됨</span></div>
+      <dl><dt>가격</dt><dd class="big num">55,000원</dd><dt>거래일</dt><dd>12월 31일 목요일</dd><dt>장소</dt><dd>망원역 2번 출구</dd></dl>
+      <div class="acts"><button class="btn">55,000원 결제</button></div>
+    </div>
+    <p class="sys">예약됐어요. <b class="num">12월 28일 오후 3시</b>까지 결제할 수 있어요</p>
+  </div></div>
+  <div class="compose"><span class="plus">＋</span><span class="f">메시지</span></div>
+</div>
+
+<!-- 4 안전결제 -->
+<div class="frame" data-name="4 안전결제">
+  <div class="status"><span class="num">9:41</span><i>▮▮▮</i></div>
+  <div class="top"><span class="back"><svg><use href="#back"/></svg></span><h1>결제</h1></div>
+  <div class="body"><div class="pay">
+    <div class="deadline"><span>결제 기한</span><b class="num">17:42:10 남음</b></div>
+    <div class="lines">
+      <div class="ln"><span>레오폴드 FC750R 갈축</span><span class="num">55,000원</span></div>
+      <div class="ln"><span>수수료</span><span class="num">0원</span></div>
+      <div class="ln total"><span>결제 금액</span><span class="num">55,000원</span></div>
+    </div>
+    <p class="rule">만나서 '물건 받았어요'를 누르면 판매자에게 보내요. 누르지 않으면 거래일 3일 뒤 자동으로 보내요.</p>
+    <div class="method"><b>카드</b><span>토스페이먼츠</span></div>
+  </div></div>
+  <div class="cta"><button class="btn block num">55,000원 결제</button></div>
+</div>
+
+<!-- 5 거래 상태 -->
+<div class="frame" data-name="5 거래 상태">
+  <div class="status"><span class="num">9:41</span><i>▮▮▮</i></div>
+  <div class="top"><span class="back"><svg><use href="#back"/></svg></span><h1>거래</h1></div>
+  <div class="body">
+    <div class="head">
+      <p class="when">12월 31일 목요일 저녁 7시,<br>망원역</p>
+      <p class="amt"><b class="num">55,000원</b> 보관 중</p>
+      <button class="btn block">물건 받았어요</button>
+    </div>
+    <div class="prog"><div class="done">결제 완료</div><div class="now">만남</div><div>구매 확정</div><div>정산</div></div>
+    <div class="log"><h4>기록</h4><ul>
+      <li><span>결제 완료</span><span class="num">12/27 14:31</span></li>
+      <li><span>예약중</span><span class="num">12/27 14:20</span></li>
+      <li><span>제안함 55,000원</span><span class="num">12/27 14:12</span></li>
+    </ul></div>
+    <a class="issue">문제가 있어요</a>
+  </div>
+</div>
+
+<!-- 5-1 확인 시트 -->
+<div class="frame" data-name="5-1 물건 받았어요 확인">
+  <div class="status"><span class="num">9:41</span><i>▮▮▮</i></div>
+  <div class="top"><span class="back"><svg><use href="#back"/></svg></span><h1>거래</h1></div>
+  <div class="body"><div class="head"><p class="when">12월 31일 목요일 저녁 7시,<br>망원역</p><p class="amt"><b class="num">55,000원</b> 보관 중</p><p class="amt" style="margin-top:4px">1월 3일에 자동으로 확정돼요</p></div></div>
+  <div class="dim"></div>
+  <div class="sheet"><h3>판매자에게 <span class="num">55,000원</span>을 보낼까요?</h3><p>보낸 뒤에는 되돌릴 수 없어요.</p><div class="two"><button class="btn ghost">아직이에요</button><button class="btn">보내기</button></div></div>
+</div>
+
+<!-- 로고 시트 -->
+<div class="frame" data-name="로고 04 사용" style="width:820px;height:560px;padding:40px;gap:28px;background:#fff">
+  <div style="display:flex;gap:28px;align-items:center">
+    <div style="width:360px;height:360px;display:grid;place-items:center;background:#fff;border:1px solid var(--line)">{{WORDMARK_BIG}}</div>
+    <div style="display:grid;gap:20px">
+      <svg width="180" height="180"><use href="#icon-d"/></svg>
+      <div style="display:flex;gap:18px;align-items:end"><svg width="64" height="64"><use href="#icon-d"/></svg><svg width="32" height="32"><use href="#icon-d"/></svg><svg width="16" height="16"><use href="#icon-d"/></svg></div>
+    </div>
+  </div>
+  <div style="display:flex;gap:14px">
+    <div style="flex:1"><div style="height:72px;background:#4B26C8;border-radius:6px"></div><p style="font-size:13px;margin-top:6px"><b>대표</b> <span class="num">#4B26C8</span><br><span style="color:var(--muted)">버튼, 선택, 내 말풍선</span></p></div>
+    <div style="flex:1"><div style="height:72px;background:#FF632E;border-radius:6px"></div><p style="font-size:13px;margin-top:6px"><b>점</b> <span class="num">#FF632E</span><br><span style="color:var(--muted)">기한, 경매 남은 시간, 경고</span></p></div>
+    <div style="flex:1"><div style="height:72px;background:#f4f2ee;border:1px solid var(--line);border-radius:6px"></div><p style="font-size:13px;margin-top:6px"><b>종이</b> <span class="num">#F4F2EE</span><br><span style="color:var(--muted)">배경</span></p></div>
+    <div style="flex:1"><div style="height:72px;background:#1b1a1f;border-radius:6px"></div><p style="font-size:13px;margin-top:6px"><b>글자</b> <span class="num">#1B1A1F</span><br><span style="color:var(--muted)">본문, 금액</span></p></div>
+  </div>
+  <p style="font-size:13px;color:var(--muted);line-height:1.6">탠저린 점은 화면에서 아껴 쓴다. 한 화면에 한 군데(기한이나 경매 시간)만.</p>
+</div>
+
+</div>
+</body>
+</html>
