@@ -45,6 +45,10 @@ dependencies {
     runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
     runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.6'
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3'
+    // QueryDSL: 원래 com.querydsl은 업데이트가 멈춰서 OpenFeign 포크를 쓴다 (Hibernate 7 지원)
+    implementation 'io.github.openfeign.querydsl:querydsl-jpa:7.9'
+    annotationProcessor 'io.github.openfeign.querydsl:querydsl-apt:7.9:jpa'
+    annotationProcessor 'jakarta.persistence:jakarta.persistence-api'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.security:spring-security-test'
     testImplementation 'org.springframework.boot:spring-boot-testcontainers'
