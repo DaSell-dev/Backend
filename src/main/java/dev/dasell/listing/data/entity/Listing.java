@@ -65,4 +65,20 @@ public class Listing {
     private Instant updatedAt;
 
     private Instant deletedAt;
+
+    /** 즉시 판매 매물. 상태는 판매 중으로 시작한다. */
+    public static Listing fixed(Long sellerId, Long categoryId, String title, String description, long price,
+                                String regionName, Point location) {
+        Listing l = new Listing();
+        l.sellerId = sellerId;
+        l.categoryId = categoryId;
+        l.title = title;
+        l.description = description;
+        l.price = price;
+        l.saleType = SaleType.FIXED;
+        l.status = ListingStatus.ON_SALE;
+        l.regionName = regionName;
+        l.location = location;
+        return l;
+    }
 }
