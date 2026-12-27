@@ -1,5 +1,7 @@
 # DaSell (다셀)
 
+[![ci](https://github.com/Garden0728/DaSell/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Garden0728/DaSell/actions/workflows/ci.yml)
+
 다 sell, DaSell. 동네 중고거래 + 안전결제 백엔드. Java 21, Spring Boot 4, PostgreSQL + PostGIS, Redis, Kafka.
 
 ## 숫자로 확인한 것
