@@ -17,6 +17,7 @@
     - `python3 -I scripts/gh_flow.py issue feature|bug|refactor "제목" -s "한 줄 설명" -i "작업"...` → 이슈 생성 + 최신 develop에서 브랜치 생성
     - `python3 -I scripts/gh_flow.py pr "제목" -i "작업사항"...` → 현재 브랜치 번호로 `close #번호`, 라벨, `feat: 제목` 자동
     - `python3 -I scripts/gh_flow.py merge 번호` → develop 대상이고 CI가 통과한 PR만 Merge commit으로 머지
+    - 제목과 항목은 명사형으로 짧게 쓴다. 예: '매물 등록 및 내 동네 반경 검색', '삭제 시 상태 조건부 UPDATE'. '~한다', '~했다' 문장체는 스크립트가 막는다
     - 템플릿 자리표시 문구를 바꾸면 이 스크립트도 같이 고친다 (안 맞으면 스크립트가 멈춘다)
 - 이슈나 PR을 만들거나 고치면 바로 사용자에게 요약을 보고한다: 번호와 링크, 제목·라벨, 무엇을·왜, 바뀐 것, 확인한 것, 남은 것, 머지 여부
 - 비밀값은 .env에만 둔다

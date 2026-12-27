@@ -60,17 +60,28 @@ def replace_once(body: str, old: str, new: str, path: Path) -> str:
     return body.replace(old, new, 1)
 
 
+# 항목은 '매물 등록 및 반경 검색'처럼 명사형으로 끝낸다. '~한다', '~했다' 같은 문장체는 막는다
+SENTENCE_END = re.compile(r"(다|다\.|요|요\.)$")
+
+
+def check_style(texts: list[str]) -> None:
+    bad = [t for t in texts if t and SENTENCE_END.search(t.strip())]
+    if bad:
+        die("항목은 명사형으로 쓴다 (예: '매물 등록 및 내 동네 반경 검색'). 문장체: " + " / ".join(bad))
+
+
 def bullets(items: list[str], check: bool) -> str:
     mark = "- [ ] " if check else "- "
     return "\n".join(mark + i for i in items)
 
 
 def cmd_issue(a: argparse.Namespace) -> None:
+    check_style([a.title, a.summary or "", *a.item])
     require_clean()
     path = TEMPLATES / "ISSUE_TEMPLATE" / f"{a.type}.md"
     meta, body = read_template(path)
-    prefix, label = meta.get("title", "").strip(), meta.get("labels", "")
-    if not prefix or not label:
+    prefix, label = meta.get("title", "").strip() + " ", meta.get("labels", "")
+    if not prefix.strip() or not label:
         die(f"{path.name} 머리말에 title이나 labels가 없다")
     if a.type == "feature":
         if not a.summary:
@@ -101,6 +112,7 @@ def current_branch() -> tuple[str, str, str]:
 
 
 def cmd_pr(a: argparse.Namespace) -> None:
+    check_style([a.title, *a.item])
     require_clean()
     branch, prefix, number = current_branch()
     issue = json.loads(run("gh", "issue", "view", number, "--json", "state,labels"))
