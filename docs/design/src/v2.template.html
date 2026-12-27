@@ -29,9 +29,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .back svg { width: 22px; height: 22px; }
 
 /* 스플래시: 단색 + 심볼만 */
-.splash { background: var(--brand); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding-bottom: 40px; }
-.splash p { color: rgb(255 255 255 / .82); font-size: 16px; font-weight: 500; letter-spacing: -0.01em; }
-.splash svg { width: 112px; height: 112px; }
+.splash { background: #ffffff; display: grid; place-items: center; }
+.splash.dark { background: #131118; }
+.splash svg { width: 210px; height: auto; margin-top: -32px; }
 
 /* 목록 */
 .listtop { display: flex; align-items: center; gap: 10px; padding: 0 16px; height: 56px; }
@@ -157,11 +157,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 <div class="board">
 
-<!-- 0 스플래시 -->
-<div class="frame splash" data-name="0 스플래시">
-  <svg viewBox="45 41 120 120"><use href="#icon-d"/></svg>
-  <p>안 쓰는 물건, 이웃에게 팔아요</p>
-</div>
+<!-- 0 스플래시: 당근처럼 심볼 + 한글 워드마크. 라이트/다크 -->
+<div class="frame splash" data-name="0 스플래시 (라이트)">{{LOCKUP_LIGHT}}</div>
+<div class="frame splash dark" data-name="0 스플래시 (다크)">{{LOCKUP_DARK}}</div>
 
 <!-- 1 목록 -->
 <div class="frame" data-name="1 목록">

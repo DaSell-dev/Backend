@@ -29,9 +29,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .back svg { width: 22px; height: 22px; }
 
 /* 스플래시: 단색 + 심볼만 */
-.splash { background: var(--brand); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding-bottom: 40px; }
-.splash p { color: rgb(255 255 255 / .82); font-size: 16px; font-weight: 500; letter-spacing: -0.01em; }
-.splash svg { width: 112px; height: 112px; }
+.splash { background: #ffffff; display: grid; place-items: center; }
+.splash.dark { background: #131118; }
+.splash svg { width: 210px; height: auto; margin-top: -32px; }
 
 /* 목록 */
 .listtop { display: flex; align-items: center; gap: 10px; padding: 0 16px; height: 56px; }
@@ -157,10 +157,34 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 <div class="board">
 
-<!-- 0 스플래시 -->
-<div class="frame splash" data-name="0 스플래시">
-  <svg viewBox="45 41 120 120"><use href="#icon-d"/></svg>
-  <p>안 쓰는 물건, 이웃에게 팔아요</p>
+<!-- 0 스플래시: 당근처럼 심볼 + 한글 워드마크. 라이트/다크 -->
+<div class="frame splash" data-name="0 스플래시 (라이트)"><svg xmlns="http://www.w3.org/2000/svg" width="432" height="124" viewBox="-2 -2 432 124">
+  
+  <g transform="translate(-37 -40)">
+    <path fill="#4B26C8" transform="translate(29 156)" d="M8.216 -0.000L8.216 -111.864L44.240 -111.864Q57.986 -111.864 67.545 -107.677Q77.104 -103.490 83.029 -96.064Q88.954 -88.638 91.640 -78.289Q94.326 -67.940 94.326 -55.616Q94.326 -43.450 91.640 -33.259Q88.954 -23.068 83.029 -15.721Q77.104 -8.374 67.545 -4.187Q57.986 -0.000 44.240 -0.000ZM59.724 -55.616Q59.724 -68.098 55.774 -74.971Q51.824 -81.844 44.872 -81.844L42.818 -81.844L42.818 -30.020L44.872 -30.020Q51.824 -30.020 55.774 -36.893Q59.724 -43.766 59.724 -55.616Z"/>
+    <circle cx="154" cy="139" r="20" fill="#FF632E"/>
+  </g>
+  
+  <g transform="translate(172 0)" fill="none" stroke="#4B26C8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M63 14 L14 14 L14 108 L63 108" stroke-width="19"/>
+    <path d="M91 14 L91 108 M91 58 L115 58" stroke-width="19"/>
+    <path transform="translate(134.8 0)" d="M27 12 L8 43 M27 12 L46 43 M75 8 L75 45 M65 26 L75 26 M100 8 L100 45 M15 66 L100 66 L100 88 L15 88 L15 111 L100 111" stroke-width="16"/>
+  </g>
+</svg>
+</div>
+<div class="frame splash dark" data-name="0 스플래시 (다크)"><svg xmlns="http://www.w3.org/2000/svg" width="432" height="124" viewBox="-2 -2 432 124">
+  
+  <g transform="translate(-37 -40)">
+    <path fill="#A08CFF" transform="translate(29 156)" d="M8.216 -0.000L8.216 -111.864L44.240 -111.864Q57.986 -111.864 67.545 -107.677Q77.104 -103.490 83.029 -96.064Q88.954 -88.638 91.640 -78.289Q94.326 -67.940 94.326 -55.616Q94.326 -43.450 91.640 -33.259Q88.954 -23.068 83.029 -15.721Q77.104 -8.374 67.545 -4.187Q57.986 -0.000 44.240 -0.000ZM59.724 -55.616Q59.724 -68.098 55.774 -74.971Q51.824 -81.844 44.872 -81.844L42.818 -81.844L42.818 -30.020L44.872 -30.020Q51.824 -30.020 55.774 -36.893Q59.724 -43.766 59.724 -55.616Z"/>
+    <circle cx="154" cy="139" r="20" fill="#FF632E"/>
+  </g>
+  
+  <g transform="translate(172 0)" fill="none" stroke="#A08CFF" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M63 14 L14 14 L14 108 L63 108" stroke-width="19"/>
+    <path d="M91 14 L91 108 M91 58 L115 58" stroke-width="19"/>
+    <path transform="translate(134.8 0)" d="M27 12 L8 43 M27 12 L46 43 M75 8 L75 45 M65 26 L75 26 M100 8 L100 45 M15 66 L100 66 L100 88 L15 88 L15 111 L100 111" stroke-width="16"/>
+  </g>
+</svg>
 </div>
 
 <!-- 1 목록 -->

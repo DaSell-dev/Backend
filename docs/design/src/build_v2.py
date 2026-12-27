@@ -21,6 +21,8 @@ def main() -> None:
     out = out.replace("{{ICON_INNER}}", icon)
     out = out.replace("{{WORDMARK_SMALL}}", mark(30))
     out = out.replace("{{WORDMARK_BIG}}", mark(240))
+    lock = lambda f: re.sub(r"<!--.*?-->", "", (ASSETS / f).read_text(), flags=re.S)
+    out = out.replace("{{LOCKUP_LIGHT}}", lock("lockup-04.svg")).replace("{{LOCKUP_DARK}}", lock("lockup-04-dark.svg"))
     dest = HERE.parent / "DaSell Design v2.html"
     dest.write_text(out)
     print(dest, len(out))
