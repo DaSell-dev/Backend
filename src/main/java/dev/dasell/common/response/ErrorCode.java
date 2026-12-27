@@ -13,6 +13,8 @@ public enum ErrorCode {
     DATA_NOT_FOUND("C404", "정보를 불러올 수 없습니다.", 404),
     METHOD_NOT_ALLOWED("C405", "지원하지 않는 요청 방식입니다.", 405),
     REGION_REQUIRED("U4001", "동네를 먼저 설정해 주세요.", 400),
+    REDIRECT_URI_NOT_ALLOWED("U4002", "허용되지 않은 리다이렉트 URI입니다.", 400),
+    KAKAO_AUTH_FAILED("U4011", "카카오 인증에 실패했습니다. 다시 로그인해 주세요.", 401),
     CATEGORY_NOT_FOUND("L4001", "카테고리를 찾을 수 없습니다.", 400),
     LISTING_FORBIDDEN("L4031", "본인 매물만 바꿀 수 있습니다.", 403),
     LISTING_NOT_FOUND("L4041", "매물을 찾을 수 없습니다.", 404),
@@ -26,7 +28,8 @@ public enum ErrorCode {
     DEAL_NOT_FOUND("O4043", "진행 중인 거래가 없습니다.", 404),
     OFFER_NOT_PENDING("O4091", "답을 기다리는 제안이 아니거나 그 사이 바뀌었습니다.", 409),
     LISTING_NOT_AVAILABLE("O4092", "이미 예약됐거나 판매 중이 아닌 매물입니다.", 409),
-    UNKNOWN_ERROR("C500", "오류가 발생하였습니다.", 500);
+    UNKNOWN_ERROR("C500", "오류가 발생하였습니다.", 500),
+    KAKAO_UNAVAILABLE("C502", "카카오 로그인 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.", 502);
 
     private final String code;
     private final String message;
