@@ -8,7 +8,12 @@
 - 상태 변경은 `WHERE status = 기대 상태` 조건부 UPDATE로 한다
 - 외부 API 호출은 DB 트랜잭션 밖에서 한다
 - 토스페이먼츠 사양은 추측하지 않고 공식 문서를 확인한다
-- 이슈를 먼저 만들고 `feat/#번호-이름` 브랜치에서 작업한다. PR 본문에 `Closes #번호`
+- Git 규칙 (RUON-BE와 같음)
+  - 브랜치: main은 배포용, develop은 기능 통합. 작업은 `feat/#번호`, `fix/#번호`, `refactor/#번호`를 최신 develop에서 만든다
+  - 이슈를 먼저 만든다. 제목 `[Feature]`·`[Bug]`·`[Refactor]`, 라벨 feature·bug·refactor (.github/ISSUE_TEMPLATE)
+  - PR은 develop으로. 제목은 커밋 형식 `feat: ...`·`fix: ...`·`refactor: ...`, 본문 `## 개요 - close #번호` + `## 작업사항` (.github/PULL_REQUEST_TEMPLATE.md)
+  - 병합은 Merge commit만 (저장소 설정에서 squash, rebase 꺼 둠)
+- 이슈나 PR을 만들거나 고치면 바로 사용자에게 요약을 보고한다: 번호와 링크, 제목·라벨, 무엇을·왜, 바뀐 것, 확인한 것, 남은 것, 머지 여부
 - 비밀값은 .env에만 둔다
 - 작업이 끝나면 ~/wiki에 저장한다 (규칙은 ~/wiki/AGENTS.md)
 
