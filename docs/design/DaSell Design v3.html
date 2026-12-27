@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DaSell 디자인 v3</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* 로고 04(바이올렛 + 탠저린 점) 기준. 대표색 하나, 탠저린은 기한·경매·점에만 */
+:root {
+  --paper: #f4f2ee; --surface: #fbfaf8; --sunk: #ebe8e2; --ink: #1b1a1f; --muted: #6f6b74; --line: #e2ded6;
+  --brand: #4B26C8; --brand-ink: #ffffff; --brand-soft: #ebe6fb;
+  --dot: #FF632E; --dot-soft: #ffe9e0; --dot-ink: #b53d12; --ok: #1f7a4d;
+  --warn-bg: #fff4ef; --warn-line: #ffd5c4; --due-ink: #8f300d; --photo: #cfc9bf; --av: #b9b2c9; --sheet-dim: rgb(0 0 0 / .35);
+  --num: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
+  --font: "Pretendard", system-ui, sans-serif;
+}
+/* 다크 모드: 대표색은 밝게(#A08CFF), 버튼 글자는 어둡게. 점은 그대로 */
+.frame.dk {
+  --paper: #0e0d12; --surface: #17151c; --sunk: #24212b; --ink: #f1eff5; --muted: #9a95a3; --line: #2b2833;
+  --brand: #A08CFF; --brand-ink: #131118; --brand-soft: #2a2347;
+  --dot: #FF7A4D; --dot-soft: #3b2219; --dot-ink: #ffa27f; --ok: #4fc58a;
+  --warn-bg: #2a1a14; --warn-line: #5a3020; --due-ink: #ffb391; --photo: #3a3640; --av: #4a4456; --sheet-dim: rgb(0 0 0 / .6);
+  color: var(--ink);
+}
+.frame.dk .ph { filter: brightness(.42) saturate(.8); }
+.frame.dk .sheet { box-shadow: 0 -8px 30px rgb(0 0 0 / .5); }
+* { box-sizing: border-box; margin: 0; }
+body { font-family: var(--font); background: #d8d5cf; color: var(--ink); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.board { display: flex; flex-wrap: wrap; gap: 48px; padding: 48px; }
+.frame { width: 390px; height: 844px; background: var(--surface); position: relative; overflow: hidden; display: flex; flex-direction: column; }
+.status { height: 44px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; font-size: 14px; font-weight: 600; }
+.status i { font-style: normal; letter-spacing: 1px; }
+.body { flex: 1; overflow: hidden; min-height: 0; }
+.top { height: 52px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+.top h1 { font-size: 17px; font-weight: 700; flex: 1; }
+.back { width: 32px; height: 32px; display: grid; place-items: center; margin-left: -6px; }
+.back svg { width: 22px; height: 22px; }
+
+/* 스플래시: 단색 + 심볼만 */
+.splash { background: #ffffff; display: grid; place-items: center; }
+.splash.dark { background: #131118; }
+.splash svg { width: 210px; height: auto; margin-top: -32px; }
+
+/* 목록 */
+.listtop { display: flex; align-items: center; gap: 10px; padding: 0 16px; height: 56px; }
+.listtop .town { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 2px; }
+.listtop .town svg { width: 18px; height: 18px; }
+.listtop .sp { flex: 1; }
+.listtop .mark { height: 30px; }
+.seg { display: flex; gap: 18px; padding: 0 16px; border-bottom: 1px solid var(--line); font-size: 15px; }
+.seg span { padding: 10px 0 11px; color: var(--muted); }
+.seg span.on { color: var(--ink); font-weight: 700; box-shadow: inset 0 -2px 0 var(--ink); }
+.meta-row { display: flex; justify-content: space-between; padding: 10px 16px 2px; font-size: 13px; color: var(--muted); }
+.row { display: grid; grid-template-columns: 72px 1fr auto; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--line); align-items: start; }
+.ph { width: 72px; height: 72px; border-radius: 6px; background: var(--sunk); }
+.row h3 { font-size: 15px; font-weight: 500; line-height: 1.35; }
+.row .sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.row .right { text-align: right; min-width: 92px; }
+.row .price { font-size: 16px; font-weight: 700; }
+.chip { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-top: 6px; }
+.chip.res { background: var(--sunk); color: var(--ink); }
+.chip.live { background: var(--dot-soft); color: var(--dot-ink); }
+.count { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.tabbar { height: 74px; flex: none; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 0 18px; font-size: 11px; color: var(--muted); background: var(--surface); }
+.tabbar span { display: grid; place-items: center; gap: 3px; }
+.tabbar span.on { color: var(--ink); font-weight: 700; }
+.tabbar svg { width: 22px; height: 22px; }
+.sell { position: absolute; right: 16px; bottom: 90px; height: 48px; padding: 0 18px; border-radius: 24px; background: var(--brand); color: var(--brand-ink); font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+
+/* 상세 */
+.hero { height: 300px; background: var(--photo); position: relative; }
+.hero .idx { position: absolute; right: 14px; bottom: 12px; font-size: 12px; color: #fff; background: rgb(0 0 0 / .45); padding: 3px 8px; border-radius: 10px; }
+.seller { display: grid; grid-template-columns: 40px 1fr; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); align-items: center; }
+.av { width: 40px; height: 40px; border-radius: 50%; background: var(--av); }
+.seller b { font-size: 15px; }
+.seller .stats { display: flex; gap: 12px; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.seller .stats b { font-size: 13px; color: var(--ink); font-weight: 700; }
+.dt { padding: 18px 16px; }
+.dt h2 { font-size: 20px; font-weight: 700; line-height: 1.35; letter-spacing: -0.02em; }
+.dt .sub { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.dt p { font-size: 15px; line-height: 1.7; margin-top: 14px; }
+.dt .facts { font-size: 13px; color: var(--muted); margin-top: 16px; }
+.cta { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 16px 26px; border-top: 1px solid var(--line); background: var(--surface); }
+.cta .p { flex: 1; }
+.cta .p b { font-size: 20px; }
+.cta .p small { display: block; font-size: 12px; color: var(--muted); }
+.btn { height: 50px; padding: 0 20px; border-radius: 8px; background: var(--brand); color: var(--brand-ink); font-weight: 700; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; }
+.btn.block { width: 100%; }
+.btn.ghost { background: var(--sunk); color: var(--ink); }
+
+/* 채팅 */
+.ctx { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.ctx .ph { width: 44px; height: 44px; }
+.ctx b { font-size: 14px; font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctx span { font-size: 13px; }
+.ctx .offer-btn { height: 34px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--ink); color: var(--ink); font-size: 13px; font-weight: 700; }
+.thread { background: var(--paper); height: 100%; padding: 14px 14px 0; display: flex; flex-direction: column; gap: 8px; justify-content: flex-end; }
+.m { max-width: 74%; padding: 9px 12px; border-radius: 14px; font-size: 15px; line-height: 1.45; background: var(--surface); }
+.m.me { align-self: flex-end; background: var(--brand); color: var(--brand-ink); border-bottom-right-radius: 4px; }
+.m.them { border-bottom-left-radius: 4px; }
+.m time { display: block; }
+.card { align-self: flex-end; width: 82%; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.card .h { display: flex; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 700; color: var(--muted); }
+.card .h .st { color: var(--brand); }
+.card dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; padding: 12px; font-size: 14px; }
+.card dt { color: var(--muted); }
+.card dd { text-align: right; font-weight: 600; }
+.card dd.big { font-size: 17px; font-weight: 800; }
+.card .acts { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 0 12px 12px; }
+.card .acts .btn { height: 42px; font-size: 14px; }
+.sys { align-self: center; font-size: 12px; color: var(--muted); text-align: center; line-height: 1.5; padding: 4px 0; }
+.sys b { color: var(--dot-ink); font-weight: 700; }
+.warn { align-self: stretch; background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.5; }
+.warn q { font-weight: 700; quotes: "“" "”"; }
+.compose { flex: none; display: flex; gap: 8px; align-items: center; padding: 10px 12px 26px; border-top: 1px solid var(--line); background: var(--surface); }
+.compose .plus { width: 40px; height: 40px; border-radius: 8px; background: var(--sunk); display: grid; place-items: center; font-size: 20px; }
+.compose .f { flex: 1; height: 40px; border-radius: 20px; background: var(--sunk); display: flex; align-items: center; padding: 0 14px; color: var(--muted); font-size: 15px; }
+
+/* 결제 */
+.pay { padding: 18px 16px; display: grid; gap: 18px; }
+.deadline { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 14px; border-radius: 8px; background: var(--dot-soft); font-size: 14px; color: var(--due-ink); }
+.deadline b { font-size: 16px; }
+.lines { border-top: 1px solid var(--ink); }
+.ln { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.ln span:first-child { color: var(--muted); }
+.ln.total { border-bottom: 1px solid var(--ink); font-weight: 800; font-size: 17px; }
+.ln.total span:first-child { color: var(--ink); }
+.rule { font-size: 13px; color: var(--muted); line-height: 1.6; }
+.method { display: flex; justify-content: space-between; align-items: center; padding: 14px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; }
+.method span { color: var(--muted); font-size: 13px; }
+
+/* 거래 상태 */
+.head { padding: 22px 16px 18px; }
+.head .when { font-size: 22px; font-weight: 800; line-height: 1.35; letter-spacing: -0.02em; }
+.head .amt { font-size: 15px; margin-top: 8px; color: var(--muted); }
+.head .amt b { color: var(--ink); font-size: 17px; }
+.head .btn { margin-top: 18px; }
+.prog { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0 16px 18px; border-bottom: 8px solid var(--paper); }
+.prog div { font-size: 12px; color: var(--muted); padding-top: 10px; border-top: 3px solid var(--line); margin-right: 3px; }
+.prog div.done { border-color: var(--brand); color: var(--ink); }
+.prog div.now { border-color: var(--brand); color: var(--brand); font-weight: 700; }
+.log { padding: 16px; }
+.log h4 { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+.log ul { padding: 0; }
+.log li { list-style: none; display: flex; justify-content: space-between; font-size: 14px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.log li span:last-child { color: var(--muted); font-size: 13px; }
+.issue { display: block; text-align: center; padding: 18px; font-size: 14px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 16px 16px 0 0; padding: 22px 20px 30px; box-shadow: 0 -8px 30px rgb(0 0 0 / .15); }
+.dim { position: absolute; inset: 0; background: var(--sheet-dim); }
+.sheet h3 { font-size: 19px; font-weight: 800; }
+.sheet p { font-size: 14px; color: var(--muted); margin-top: 8px; }
+.sheet .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 20px; }
+
+/* 6 동네 설정 */
+.onb { padding: 26px 20px; display: grid; gap: 16px; }
+.onb h2 { font-size: 22px; font-weight: 800; line-height: 1.35; letter-spacing: -0.02em; }
+.onb .hint { font-size: 14px; color: var(--muted); }
+.field { height: 48px; border-radius: 8px; background: var(--sunk); display: flex; align-items: center; padding: 0 14px; font-size: 15px; color: var(--muted); }
+.field.on { background: var(--surface); border: 1.5px solid var(--ink); color: var(--ink); }
+.loc { height: 44px; border-radius: 8px; border: 1px solid var(--line); font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.towns li { list-style: none; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 15px; display: flex; justify-content: space-between; }
+.towns li span { color: var(--muted); font-size: 13px; }
+.towns { padding: 0; }
+.radius { border-top: 8px solid var(--paper); padding: 18px 20px; }
+.radius .r-top { display: flex; justify-content: space-between; font-size: 14px; }
+.radius .r-top b { font-size: 16px; }
+.bar { height: 4px; background: var(--line); border-radius: 2px; margin: 18px 0 8px; position: relative; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 22%; background: var(--brand); border-radius: 2px; }
+.bar em { position: absolute; left: 22%; top: -8px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: var(--surface); border: 2px solid var(--brand); }
+.ticks { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+
+/* 7 글쓰기 */
+.form { padding: 16px; display: grid; gap: 18px; }
+.photos { display: flex; gap: 8px; }
+.photos .add { width: 72px; height: 72px; border-radius: 6px; border: 1px dashed var(--muted); display: grid; place-items: center; font-size: 12px; color: var(--muted); text-align: center; line-height: 1.4; }
+.photos .ph { width: 72px; height: 72px; }
+.lab { font-size: 13px; font-weight: 700; margin-bottom: 8px; display: block; }
+.lab small { font-weight: 500; color: var(--muted); margin-left: 4px; }
+.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg2 span { height: 42px; border-radius: 8px; border: 1px solid var(--line); display: grid; place-items: center; font-size: 14px; color: var(--muted); }
+.seg2 span.on { border: 1.5px solid var(--ink); color: var(--ink); font-weight: 700; }
+.area { min-height: 92px; border-radius: 8px; background: var(--sunk); padding: 12px 14px; font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+/* 8 채팅 목록 */
+.croom { display: grid; grid-template-columns: 44px 1fr 44px; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); align-items: center; }
+.croom .av { width: 44px; height: 44px; }
+.croom .ph { width: 44px; height: 44px; }
+.croom b { font-size: 15px; }
+.croom .who span { font-size: 12px; color: var(--muted); margin-left: 4px; }
+.croom .last { font-size: 14px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+.croom .last.unread { color: var(--ink); font-weight: 600; }
+.croom .tag { font-size: 11px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: var(--brand-soft); color: var(--brand); margin-right: 4px; }
+.croom .tag.due { background: var(--dot-soft); color: var(--dot-ink); }
+.badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 9px; background: var(--brand); color: var(--brand-ink); font-size: 11px; font-weight: 700; padding: 0 5px; margin-left: 6px; }
+
+/* 9 거래 제안 시트 */
+.sheet.tall { padding-top: 14px; }
+.grab { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 14px; }
+.sheet .lab { margin-top: 16px; }
+.price-in { height: 52px; border-radius: 8px; border: 1.5px solid var(--ink); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 20px; font-weight: 800; }
+.price-in span { font-size: 13px; color: var(--muted); font-weight: 500; }
+.days { display: flex; gap: 6px; overflow: hidden; }
+.days span { flex: none; width: 52px; height: 58px; border-radius: 8px; border: 1px solid var(--line); display: grid; place-items: center; align-content: center; gap: 2px; font-size: 12px; color: var(--muted); }
+.days span b { font-size: 16px; color: var(--ink); }
+.days span.on { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.days span.on b { color: var(--surface); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.chips span { font-size: 13px; padding: 6px 10px; border-radius: 16px; background: var(--sunk); }
+
+/* 10 라이브 경매 (어두운 화면은 경매에만) */
+.frame.live { --surface: #121116; --paper: #0b0a0e; --ink: #f4f2f7; --muted: #9b96a4; --line: #26232d; --sunk: #1e1b24; color: var(--ink); background: var(--surface); }
+.auc { padding: 18px 16px; display: grid; gap: 14px; }
+.timer { display: flex; justify-content: space-between; align-items: baseline; }
+.timer span { font-size: 13px; color: var(--muted); }
+.timer b { font-size: 30px; font-weight: 800; color: var(--dot); }
+.hi { padding: 16px; border-radius: 10px; background: var(--sunk); }
+.hi small { font-size: 13px; color: var(--muted); }
+.hi b { display: block; font-size: 34px; font-weight: 800; margin-top: 4px; }
+.hi p { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.bids li { list-style: none; display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.bids li span:first-child { color: var(--muted); }
+.bids { padding: 0; }
+.bidbar { flex: none; display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 8px; padding: 12px 16px 26px; border-top: 1px solid var(--line); }
+.bidbar .btn { height: 50px; font-size: 15px; }
+.frame.live .btn { background: #A08CFF; color: #131118; }
+.frame.live .btn.ghost { background: var(--sunk); color: var(--ink); }
+
+/* 11 나의 거래 */
+.me-top { display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: center; padding: 18px 16px; }
+.me-top .av { width: 56px; height: 56px; }
+.me-top b { font-size: 18px; }
+.me-top p { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.bal { margin: 0 16px; padding: 14px; border-radius: 10px; background: var(--paper); display: flex; justify-content: space-between; align-items: center; }
+.bal small { font-size: 13px; color: var(--muted); display: block; }
+.bal b { font-size: 20px; }
+.bal .btn { height: 38px; font-size: 14px; padding: 0 14px; }
+.deal { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--line); align-items: center; }
+.deal .ph { width: 56px; height: 56px; }
+.deal h3 { font-size: 15px; font-weight: 500; }
+.deal .sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.deal .st { font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 4px; background: var(--sunk); white-space: nowrap; }
+.deal .st.act { background: var(--brand-soft); color: var(--brand); }
+.deal .st.due { background: var(--dot-soft); color: var(--dot-ink); }
+
+/* PC (1280) */
+.frame.pc { width: 1280px; height: 800px; background: var(--paper); }
+.pc-top { height: 64px; flex: none; display: flex; align-items: center; gap: 20px; padding: 0 40px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.pc-top .mark { height: 30px; }
+.pc-top .town { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 2px; }
+.pc-top .town svg { width: 16px; height: 16px; }
+.pc-top .search { flex: 1; max-width: 460px; height: 40px; border-radius: 20px; background: var(--sunk); display: flex; align-items: center; padding: 0 16px; font-size: 14px; color: var(--muted); }
+.pc-top nav { margin-left: auto; display: flex; gap: 22px; font-size: 14px; color: var(--muted); align-items: center; }
+.pc-top nav b { color: var(--ink); }
+.pc-top .btn { height: 38px; font-size: 14px; padding: 0 16px; }
+.pc-body { flex: 1; display: grid; grid-template-columns: 220px 1fr; gap: 32px; padding: 28px 40px; min-height: 0; overflow: hidden; }
+.filters h4 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 0 0 10px; }
+.filters .grp { padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+.filters li { list-style: none; font-size: 14px; padding: 6px 0; display: flex; justify-content: space-between; }
+.filters li.on { font-weight: 700; }
+.filters ul { padding: 0; }
+.filters .check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.filters .check i { width: 18px; height: 18px; border-radius: 4px; background: var(--brand); display: inline-block; }
+.grid-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+.grid-head h2 { font-size: 20px; font-weight: 800; }
+.grid-head span { font-size: 13px; color: var(--muted); }
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px 18px; }
+.gcard .ph { width: 100%; height: auto; aspect-ratio: 1; border-radius: 8px; }
+.gcard h3 { font-size: 15px; font-weight: 500; margin-top: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gcard .price { font-size: 16px; font-weight: 700; margin-top: 4px; }
+.gcard .sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.gcard .chip { margin: 0 0 0 6px; vertical-align: 2px; }
+.pc-detail { flex: 1; display: grid; grid-template-columns: 1fr 440px; gap: 40px; padding: 32px 120px; min-height: 0; overflow: hidden; }
+.pc-detail .hero { height: 560px; border-radius: 10px; }
+.thumbs { display: flex; gap: 8px; margin-top: 10px; }
+.thumbs .ph { width: 64px; height: 64px; }
+.side { display: grid; align-content: start; gap: 18px; }
+.side h2 { font-size: 24px; font-weight: 800; line-height: 1.35; letter-spacing: -0.02em; }
+.side .sub { font-size: 13px; color: var(--muted); margin-top: -10px; }
+.side .big { font-size: 30px; font-weight: 800; }
+.side .seller { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.side p.desc { font-size: 15px; line-height: 1.7; }
+.side .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="icon-d" viewBox="0 0 200 200"><rect x="0" y="0" width="200" height="200" rx="45" fill="#4B26C8"/><path fill="#FFFFFF" transform="translate(29 156)" d="M8.216 -0.000L8.216 -111.864L44.240 -111.864Q57.986 -111.864 67.545 -107.677Q77.104 -103.490 83.029 -96.064Q88.954 -88.638 91.640 -78.289Q94.326 -67.940 94.326 -55.616Q94.326 -43.450 91.640 -33.259Q88.954 -23.068 83.029 -15.721Q77.104 -8.374 67.545 -4.187Q57.986 -0.000 44.240 -0.000ZM59.724 -55.616Q59.724 -68.098 55.774 -74.971Q51.824 -81.844 44.872 -81.844L42.818 -81.844L42.818 -30.020L44.872 -30.020Q51.824 -30.020 55.774 -36.893Q59.724 -43.766 59.724 -55.616Z"/><circle cx="154" cy="139" r="20" fill="#FF632E"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="t-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="t-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+  <symbol id="t-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="t-me" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<div class="board">
+<!-- v3: 연령대 페르소나 리뷰 회의 반영 (2026-12-28). build_v3.py가 v2 템플릿의 스타일과 아이콘을 붙여 'DaSell Design v3.html'을 만든다 -->
+<style>
+/* v3 공통: 본문 16px, 누르는 곳 48px 이상, 하단 메뉴 13px */
+.v3 .row h3, .v3 .dt p, .v3 .m, .v3 .ln, .v3 .log li { font-size: 16px; }
+.v3 .tabbar { font-size: 13px; }
+.v3 .btn { min-height: 50px; }
+.v3 .sub, .v3 .rule { font-size: 14px; }
+.btn.outline { background: var(--surface); color: var(--ink); border: 1.5px solid var(--ink); }
+.btn.sm { height: 48px; font-size: 15px; }
+.textlink { display: block; text-align: center; padding: 14px; font-size: 15px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.townchip { display: inline-flex; align-items: center; gap: 2px; font-size: 18px; font-weight: 800; }
+.townchip small { font-size: 14px; font-weight: 600; color: var(--muted); margin-left: 6px; }
+.townchip svg { width: 18px; height: 18px; }
+.iconbtn { width: 48px; height: 48px; display: grid; place-items: center; margin-right: -12px; }
+.iconbtn svg { width: 24px; height: 24px; }
+.due-line { font-size: 13px; font-weight: 700; color: var(--dot-ink); margin-top: 6px; }
+.paybox { margin: 0 12px 10px; padding: 10px 12px; border-radius: 8px; background: var(--dot-soft); }
+.paybox b { display: block; font-size: 15px; color: var(--ink); }
+.paybox span { font-size: 14px; color: var(--due-ink); font-weight: 700; }
+.note { font-size: 14px; color: var(--muted); line-height: 1.55; padding: 0 12px 12px; }
+.steps { border-top: 1px solid var(--ink); }
+.steps li { list-style: none; display: grid; grid-template-columns: 112px 1fr; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.45; }
+.steps li b { font-size: 14px; }
+.steps li.now b { color: var(--brand); }
+.steps { padding: 0; }
+.noshow { font-size: 14px; line-height: 1.6; padding: 12px 14px; border-radius: 8px; background: var(--paper); }
+.prog5 { display: grid; grid-template-columns: repeat(5, 1fr); padding: 0 16px 18px; border-bottom: 8px solid var(--paper); }
+.prog5 div { font-size: 13px; color: var(--muted); padding-top: 10px; border-top: 3px solid var(--line); margin-right: 3px; line-height: 1.3; }
+.prog5 div.done { border-color: var(--brand); color: var(--ink); }
+.prog5 div.now { border-color: var(--brand); color: var(--brand); font-weight: 700; }
+.head .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+.head .hint { font-size: 14px; color: var(--muted); margin-top: 10px; }
+.problem { margin: 16px; }
+.times { display: flex; gap: 6px; }
+.times span { flex: 1; height: 48px; border-radius: 8px; border: 1px solid var(--line); display: grid; place-items: center; font-size: 15px; }
+.times span.on { background: var(--ink); color: var(--surface); border-color: var(--ink); font-weight: 700; }
+.v3 .days span { height: 62px; font-size: 15px; }
+.sheet .warnline { font-size: 14px; color: var(--ink); margin-top: 10px; line-height: 1.55; }
+.sheet .stack { display: grid; gap: 8px; margin-top: 20px; }
+.fraud { align-self: stretch; background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 8px; padding: 10px 12px; font-size: 14px; line-height: 1.5; display: grid; gap: 8px; }
+.fraud .btn { height: 40px; min-height: 40px; font-size: 14px; background: var(--surface); color: var(--ink); border: 1px solid var(--warn-line); justify-self: start; padding: 0 14px; }
+.frame.live.v3 { --muted: #C9C4D9; }
+.frame.live.v3 .bidbar { grid-template-columns: 1fr 1fr 1.7fr; }
+.fraud { grid-auto-flow: row; }
+.frame.live.v3 .bids li { font-size: 15px; }
+.outbid { padding: 12px 14px; border-radius: 8px; background: #2a2347; color: #e6e0ff; font-size: 15px; font-weight: 700; }
+.afterwin { font-size: 14px; color: var(--muted); line-height: 1.55; }
+.v3 .field.w { background: var(--surface); border: 1.5px solid var(--line); color: var(--ink); }
+.v3 .field.w.ph-text { color: var(--muted); }
+.earn { font-size: 14px; color: var(--muted); margin-top: 8px; }
+.earn b { color: var(--ink); }
+.bal2 { margin: 0 16px; padding: 14px; border-radius: 10px; background: var(--paper); }
+.bal2 small { font-size: 14px; color: var(--muted); }
+.bal2 b { display: block; font-size: 22px; margin-top: 2px; }
+.bal2 p { font-size: 14px; margin-top: 4px; }
+.bal2 p.muted { color: var(--muted); }
+.gcard .safe, .safe { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: var(--brand-soft); color: var(--brand); }
+
+/* v3.1: 문장 대신 요약 카드와 표, 숫자는 본문 글꼴의 고정폭 숫자 */
+.v3 .num { font-family: var(--font); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.sum { padding: 20px 16px 18px; display: grid; gap: 6px; }
+.pill { justify-self: start; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
+.amt-big { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 0; margin-top: 10px; border-top: 1px solid var(--line); }
+.kv dt, .kv dd { padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.kv dt { color: var(--muted); }
+.kv dd { text-align: right; font-weight: 700; }
+.kv dd.warn-v { color: var(--dot-ink); }
+.stepper { display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 16px 22px; border-bottom: 8px solid var(--paper); margin: 0; }
+.stepper li { list-style: none; display: grid; justify-items: center; gap: 8px; font-size: 13px; color: var(--muted); position: relative; }
+.stepper li i { width: 14px; height: 14px; border-radius: 50%; background: var(--surface); border: 2px solid var(--line); position: relative; z-index: 1; }
+.stepper li::before { content: ""; position: absolute; top: 6px; left: -50%; width: 100%; height: 2px; background: var(--line); }
+.stepper li:first-child::before { display: none; }
+.stepper li.done i { background: var(--brand); border-color: var(--brand); }
+.stepper li.done::before, .stepper li.now::before { background: var(--brand); }
+.stepper li.done { color: var(--ink); }
+.stepper li.now { color: var(--brand); font-weight: 700; }
+.stepper li.now i { border-color: var(--brand); box-shadow: 0 0 0 4px var(--brand-soft); }
+.sheet-top { display: flex; align-items: center; justify-content: space-between; }
+.info { font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--sunk); color: var(--muted); }
+/* 선택 상태는 검정 대신 대표색 */
+.v3 .days span.on, .v3 .times span.on { background: var(--brand-soft); border: 1.5px solid var(--brand); color: var(--brand); font-weight: 700; }
+.v3 .days span.on b { color: var(--brand); }
+.v3 .field.on { border-color: var(--line); }
+.v3 .price-in { border-color: var(--brand); }
+</style>
+
+<!-- v3 1 목록 -->
+<div class="frame v3" data-name="v3 / 1 목록">
+  <div class="status"><span class="num">9:41</span><i>▮▮▮</i></div>
+  <div class="listtop"><span class="townchip">망원동<small class="num">3km</small><svg><use href="#down"/></svg></span><span class="sp"></span><span class="iconbtn" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></div>
+  <div class="seg"><span class="on">전체</span><span>경매</span><span>디지털</span><span>가구</span><span>생활</span></div>
+  <div class="body">
+    <div class="row"><div class="ph" style="background:#cdc6bb"></div><div><h3>레오폴드 FC750R 갈축</h3><p class="sub">망원동 · 12분 전</p></div><div class="right"><p class="price num">58,000원</p><p class="count">채팅 3</p></div></div>
+    <div class="row"><div class="ph" style="background:#c3c9c4"></div><div><h3>아이패드 미니 6 64GB 스그</h3><p class="sub">합정동 · 입찰 7</p><p class="due-line">경매 2시간 14분 남음</p></div><div class="right"><p class="price num">412,000원</p><p class="count">지금 최고가</p></div></div>
+    <div class="row"><div class="ph" style="background:#d6cdc4"></div><div><h3>이케아 포엥 암체어 쿠션 포함</h3><p class="sub">서교동 · 1시간 전</p></div><div class="right"><p class="price num">35,000원</p><span class="chip res">예약중</span></div></div>
+    <div class="row"><div class="ph" style="background:#bfbcc6"></div><div><h3>무인양품 스틸 선반 3단</h3><p class="sub">망원동 · 3시간 전</p></div><div class="right"><p class="price num">20,000원</p><p class="count">찜 5</p></div></div>
+    <div class="row"><div class="ph" style="background:#c9c2b5"></div><div><h3>닌텐도 스위치 OLED 화이트 풀박</h3><p class="sub">성산동 · 어제</p></div><div class="right"><p class="price num">265,000원</p></div></div>
+  </div>
+  <button class="sell">＋ 내 물건 팔기</button>
+  <nav class="tabbar"><span class="on"><svg><use href="#t-home"/></svg>홈</span><span><svg><use href="#t-live"/></svg>경매</span><span><svg><use href="#t-chat"/></svg>채팅</span><span><svg><use href="#t-me"/></svg>나</span></nav>
+</div>
+
+<!-- v3 3 채팅: 결제 기한 한 줄, 결제 버튼 설명 -->
+<div class="frame v3" data-name="v3 / 3 채팅 · 수락 후">
+  <div class="status"><span class="num">9:41</span><i>▮▮▮</i></div>
+  <div class="top"><span class="back"><svg><use href="#back"/></svg></span><h1>지우</h1></div>
+  <div class="ctx"><div class="ph" style="background:#cdc6bb"></div><div><b>레오폴드 FC750R 갈축</b><span class="num">58,000원</span></div><button class="offer-btn">다시 제안</button></div>
+  <div class="body"><div class="thread">
+    <div class="m me">아직 있어요?</div>
+    <div class="m them">네 있어요. 망원역 2번 출구 괜찮으세요?</div>
+    <div class="card">
+      <div class="h"><span>거래 제안</span><span class="st">수락됨</span></div>
+      <dl><dt>가격</dt><dd class="big num">55,000원</dd><dt>날짜</dt><dd>12월 31일 목요일</dd><dt>시간</dt><dd>저녁 7시</dd><dt>장소</dt><dd>망원역 2번 출구</dd></dl>
+      <div class="paybox"><b>12월 28일 오후 3시까지 결제해 주세요</b><span class="num">5시간 19분 남음</span></div>
+      <div class="acts"><button class="btn num">55,000원 결제하기</button></div>
+      <p class="note">DaSell이 맡아뒀다가 '받았어요'를 누르면 판매자에게 보내요.</p>
+    </div>
+  </div></div>
+  <div class="compose"><span class="plus">＋</span><span class="f">메시지</span></div>
+</div>
+
+<!-- v3 3-2 사기 경고: 실제 메시지에 계좌번호가 있을 때만 -->
+<div class="frame v3" data-name="v3 / 3-2 채팅 · 계좌번호 경고">
+  <div class="status"><span class="num">9:41</span><i>▮▮▮</i></div>
+  <div class="top"><span class="back"><svg><use href="#back"/></svg></span><h1>민재</h1></div>
+  <div class="ctx"><div class="ph" style="background:#c9c2b5"></div><div><b>닌텐도 스위치 OLED 화이트 풀박</b><span class="num">265,000원</span></div><button class="offer-btn">거래 제안</button></div>
+  <div class="body"><div class="thread">
+    <div class="m me">주말에 볼 수 있을까요?</div>
+    <div class="m them">찾는 분이 많아서요. 먼저 입금해 주시면 빼둘게요. 국민 0000-00-000000</div>
+    <div class="fraud">이 메시지에 계좌번호가 있어요. DaSell 밖에서 보낸 돈은 돌려받기 어려워요.<button class="btn">신고하기</button></div>
+  </div></div>
+  <div class="compose"><span class="plus">＋</span><span class="f">메시지</span></div>
+</div>
+
+<!-- v3 4 결제: 날짜가 들어간 단계표, 노쇼 안내 -->
+<div class="frame v3" data-name="v3 / 4 안전결제">
+  <div class="status"><span class="num">9:41</span><i>▮▮▮</i></div>
+  <div class="top"><span class="back"><svg><use href="#back"/></svg></span><h1>결제</h1></div>
+  <div class="body"><div class="pay">
+    <div class="deadline"><span>12월 28일 오후 3시까지</span><b class="num">5시간 19분 남음</b></div>
+    <div class="lines">
+      <div class="ln"><span>레오폴드 FC750R 갈축</span><span class="num">55,000원</span></div>
+      <div class="ln total"><span>결제 금액</span><span class="num">55,000원</span></div>
+    </div>
+    <ul class="steps">
+      <li class="now"><b>오늘</b><span>55,000원 결제, DaSell이 맡아요</span></li>
+      <li><b>12월 31일 목 저녁 7시</b><span>망원역 2번 출구에서 만나요</span></li>
+      <li><b>받았어요 + 3일</b><span>판매자에게 가요</span></li>
+      <li><b>1월 7일 목</b><span>아무것도 누르지 않으면 판매자에게 가요</span></li>
+    </ul>
+    <p class="noshow">만나지 못했다면 1월 7일 전에 '못 받았어요'를 눌러 주세요. 사유와 사진을 확인하고 55,000원을 돌려드려요.</p>
+  </div></div>
+  <div class="cta"><button class="btn block num">55,000원 결제하기</button></div>
+</div>
+
+<!-- v3 5 거래 상태: 만남 전 -->
+<div class="frame v3" data-name="v3 / 5 거래 상태 · 만남 전">
+  <div class="status"><span class="num">9:41</span><i>▮▮▮</i></div>
+  <div class="top"><span class="back"><svg><use href="#back"/></svg></span><h1>거래</h1></div>
+  <div class="body">
+    <div class="head">
+      <p class="when">12월 31일 목요일 저녁 7시,<br>망원역 2번 출구</p>
+      <p class="amt"><b class="num">55,000원</b> DaSell이 맡고 있어요</p>
+      <div class="two"><button class="btn sm">채팅하기</button><button class="btn sm ghost">길찾기</button></div>
+      <p class="hint">'받았어요' 버튼은 12월 31일부터 나와요.</p>
+    </div>
+    <div class="prog5"><div class="done">결제 대기</div><div class="now">만남 예정</div><div>받았어요</div><div>지급 예정</div><div>거래 완료</div></div>
+    <div class="log"><h4>기록</h4><ul>
+      <li><span>결제함 55,000원</span><span class="num">12/27 14:31</span></li>
+      <li><span>제안 수락됨</span><span class="num">12/27 14:20</span></li>
+    </ul></div>
+    <div class="problem"><button class="btn block outline sm">문제가 있어요</button></div>
+  </div>
+</div>
+
+<!-- v3 5-1 받았어요 시트: 큰 버튼 하나 + 닫기 -->
+<div class="frame v3" data-name="v3 / 5-1 받았어요 확인">
+  <div class="status"><span class="num">9:41</span><i>▮▮▮</i></div>
+  <div class="top"><span class="back"><svg><use href="#back"/></svg></span><h1>거래</h1></div>
+  <div class="body"><div class="head"><p class="when">12월 31일 목요일 저녁 7시,<br>망원역 2번 출구</p><p class="amt"><b class="num">55,000원</b> DaSell이 맡고 있어요</p></div></div>
+  <div class="dim"></div>
+  <div class="sheet"><h3>물건 받으셨어요?</h3><p class="warnline">누르면 <b class="num">1월 3일 일요일 저녁 7시</b>에 판매자에게 <b class="num">55,000원</b>이 가요. 누른 뒤엔 '못 받았어요'를 쓸 수 없어요.</p><div class="stack"><button class="btn block">받았어요</button><button class="btn block ghost">닫기</button></div></div>
+</div>
+
+<!-- v3 5 거래 상태: 받았어요 후 (요약 카드 + 표) -->
+<div class="frame v3 fix" data-name="v3 / 5 거래 상태 · 받았어요 후">
+  <div class="status"><span class="num">9:41</span><i>▮▮▮</i></div>
+  <div class="top"><span class="back"><svg><use href="#back"/></svg></span><h1>거래</h1></div>
+  <div class="body">
+    <div class="sum">
+      <span class="pill">지급 예정</span>
+      <b class="amt-big num">55,000원</b>
+      <dl class="kv">
+        <dt>판매자에게 가는 날</dt><dd class="num">1월 3일 일 19:00</dd>
+        <dt>멈출 수 있는 때</dt><dd class="num">1월 3일 19:00 전</dd>
+        <dt>받은 시각</dt><dd class="num">12월 31일 19:12</dd>
+      </dl>
+    </div>
+    <ol class="stepper"><li class="done"><i></i>결제</li><li class="done"><i></i>만남</li><li class="done"><i></i>받았어요</li><li class="now"><i></i>지급 예정</li><li><i></i>완료</li></ol>
+    <div class="problem"><button class="btn block outline sm">문제가 있어요</button></div>
+    <a class="textlink">지금 판매자에게 보내기</a>
+  </div>
+</div>
+
+<!-- v3 5-2 지금 보내기 확인 (표로 정리) -->
+<div class="frame v3 fix" data-name="v3 / 5-2 지금 보내기 확인">
+  <div class="status"><span class="num">9:41</span><i>▮▮▮</i></div>
+  <div class="top"><span class="back"><svg><use href="#back"/></svg></span><h1>거래</h1></div>
+  <div class="body"><div class="sum"><span class="pill">지급 예정</span><b class="amt-big num">55,000원</b></div></div>
+  <div class="dim"></div>
+  <div class="sheet">
+    <h3>지금 보낼까요?</h3>
+    <dl class="kv" style="margin-top:14px">
+      <dt>받는 사람</dt><dd>지우</dd>
+      <dt>금액</dt><dd class="num">55,000원</dd>
+      <dt>원래 보내는 날</dt><dd class="num">1월 3일 19:00</dd>
+      <dt>되돌리기</dt><dd class="warn-v">불가</dd>
+    </dl>
+    <div class="two"><button class="btn ghost">취소</button><button class="btn">보내기</button></div>
+  </div>
+</div>
+
+<!-- v3 9 거래 제안: 선택은 대표색, 안내는 한 줄 칩 -->
+<div class="frame v3 fix" data-name="v3 / 9 거래 제안 보내기">
+  <div class="status"><span class="num">9:41</span><i>▮▮▮</i></div>
+  <div class="body"><div class="hero" style="height:150px"></div></div>
+  <div class="dim"></div>
+  <div class="sheet tall">
+    <div class="grab"></div>
+    <div class="sheet-top"><h3>거래 제안</h3><span class="info">결제는 수락 후</span></div>
+    <span class="lab">가격 <small class="num">판매가 58,000원</small></span>
+    <div class="price-in"><span class="num" style="font-size:22px;color:var(--ink);font-weight:800">55,000원</span><span class="num">-3,000원</span></div>
+    <span class="lab">날짜</span>
+    <div class="days"><span>오늘<b class="num">28</b></span><span>화<b class="num">29</b></span><span>수<b class="num">30</b></span><span class="on">목<b class="num">31</b></span><span>금<b class="num">1</b></span><span>토<b class="num">2</b></span></div>
+    <span class="lab">시간 <small>저녁</small></span>
+    <div class="times num"><span>6:00</span><span>6:30</span><span class="on">7:00</span><span>7:30</span><span>8:00</span></div>
+    <span class="lab">만날 곳</span>
+    <div class="field on">망원역 2번 출구</div>
+    <button class="btn block" style="margin-top:18px">제안 보내기</button>
+  </div>
+</div>
+
+<!-- v3 10 라이브 경매: 대비 올림, 밀림 표시, 낙찰 후 안내 -->
+<div class="frame live v3" data-name="v3 / 10 라이브 경매">
+  <div class="status"><span class="num">9:41</span><i>▮▮▮</i></div>
+  <div class="top"><span class="back"><svg><use href="#back"/></svg></span><h1>경매</h1></div>
+  <div class="body">
+    <div class="auc">
+      <div><b style="font-size:18px">아이패드 미니 6 64GB 스그</b><p style="font-size:15px;color:var(--muted);margin-top:4px">합정동 · 판매자 하늘 · 시작가 300,000원</p></div>
+      <div class="timer"><span style="font-size:15px">마감까지</span><b class="num">02:14:09</b></div>
+      <div class="hi"><small style="font-size:15px">지금 최고가</small><b class="num">412,000원</b><p style="font-size:15px">입찰 7 · 참여 4명</p></div>
+      <div class="outbid">내 입찰 405,000원보다 높은 입찰이 있어요</div>
+      <ul class="bids">
+        <li><span>입찰자 4</span><span class="num">412,000원 · 방금</span></li>
+        <li><span>나</span><span class="num">405,000원 · 2분 전</span></li>
+        <li><span>입찰자 2</span><span class="num">400,000원 · 6분 전</span></li>
+      </ul>
+      <p class="afterwin">낙찰되면 판매자 하늘님과 채팅이 열리고 24시간 안에 결제해요.</p>
+    </div>
+  </div>
+  <div class="bidbar"><button class="btn ghost num">+1,000</button><button class="btn ghost num">+5,000</button><button class="btn num">413,000원 입찰</button></div>
+</div>
+
+<!-- v3 10-1 입찰 확인 -->
+<div class="frame live v3" data-name="v3 / 10-1 입찰 확인">
+  <div class="status"><span class="num">9:41</span><i>▮▮▮</i></div>
+  <div class="top"><span class="back"><svg><use href="#back"/></svg></span><h1>경매</h1></div>
+  <div class="body"><div class="auc"><div class="timer"><span style="font-size:15px">마감까지</span><b class="num">02:14:09</b></div><div class="hi"><small style="font-size:15px">지금 최고가</small><b class="num">412,000원</b></div></div></div>
+  <div class="dim"></div>
+  <div class="sheet" style="background:#1e1b24;color:#f4f2f7"><h3><span class="num">413,000원</span>으로 입찰할까요?</h3><p class="warnline" style="color:#f4f2f7">낙찰되면 취소할 수 없어요.</p><div class="two"><button class="btn ghost">취소</button><button class="btn">입찰하기</button></div></div>
+</div>
+
+<!-- v3 11 나의 거래: 합계와 목록 일치 -->
+<div class="frame v3" data-name="v3 / 11 나의 거래">
+  <div class="status"><span class="num">9:41</span><i>▮▮▮</i></div>
+  <div class="top"><h1>나</h1></div>
+  <div class="body">
+    <div class="me-top"><div class="av"></div><div><b>정원</b><p>망원동 · 거래 12 · 후기 4.8</p></div></div>
+    <div class="bal2"><small>지급 예정</small><b class="num">20,000원</b><p class="num">1월 2일 토요일 저녁 7시</p><p class="muted">통장으로 받기는 준비 중이에요.</p></div>
+    <div class="seg" style="margin-top:16px"><span class="on">진행 중 3</span><span>판매</span><span>구매</span></div>
+    <div class="deal"><div class="ph" style="background:#cdc6bb"></div><div><h3>레오폴드 FC750R 갈축</h3><p class="sub">구매 · 12월 31일 목 저녁 7시</p></div><span class="st act">만남 예정</span></div>
+    <div class="deal"><div class="ph" style="background:#d6cdc4"></div><div><h3>이케아 포엥 암체어</h3><p class="sub">판매 · 구매자가 결제 전</p></div><span class="st due num">결제 대기</span></div>
+    <div class="deal"><div class="ph" style="background:#bfbcc6"></div><div><h3>무인양품 스틸 선반 3단</h3><p class="sub num">판매 · 20,000원 · 1월 2일</p></div><span class="st">지급 예정</span></div>
+  </div>
+  <nav class="tabbar"><span><svg><use href="#t-home"/></svg>홈</span><span><svg><use href="#t-live"/></svg>경매</span><span><svg><use href="#t-chat"/></svg>채팅</span><span class="on"><svg><use href="#t-me"/></svg>나</span></nav>
+</div>
+
+<!-- v3 7 등록: 경매 칸, 받는 돈, 희망 장소·시간 -->
+<div class="frame v3" data-name="v3 / 7 내 물건 팔기 · 경매">
+  <div class="status"><span class="num">9:41</span><i>▮▮▮</i></div>
+  <div class="top"><span class="back"><svg><use href="#back"/></svg></span><h1>내 물건 팔기</h1></div>
+  <div class="body"><div class="form">
+    <div class="photos"><div class="add">사진<br><span class="num">2/10</span></div><div class="ph" style="background:#c3c9c4"></div><div class="ph" style="background:#cdc6bb"></div></div>
+    <div><span class="lab">제목</span><div class="field w">아이패드 미니 6 64GB 스그</div></div>
+    <div><span class="lab">판매 방식</span><div class="seg2"><span>가격 정해서 팔기</span><span class="on">경매로 팔기</span></div><p class="earn">가장 높은 가격을 쓴 사람에게 팔려요.</p></div>
+    <div><span class="lab">시작가</span><div class="field w num">300,000원</div><p class="earn">수수료 0원 · 낙찰가를 그대로 받아요</p></div>
+    <div><span class="lab">마감</span><div class="seg2"><span class="on">24시간 뒤</span><span>3일 뒤</span></div></div>
+    <div><span class="lab">만나고 싶은 곳과 시간 <small>선택</small></span><div class="field w ph-text">예: 합정역, 평일 저녁 7시 이후</div></div>
+  </div></div>
+  <div class="cta"><button class="btn block">경매 올리기</button></div>
+</div>
+
+<!-- v3 P1 PC 목록: 필터 반영, 메뉴 이름 -->
+<div class="frame pc v3" data-name="v3 / P1 PC 목록">
+  <div class="pc-top"><span class="mark"><svg viewBox="330 250 540 470" height="30" role="img" aria-label="DaSell"><g transform="translate(454.475 420) scale(1)"><path fill="#4B26C8" transform="translate(0 0)" d="M9.880 -0.000L9.880 -134.520L53.200 -134.520Q69.730 -134.520 81.225 -129.485Q92.720 -124.450 99.845 -115.520Q106.970 -106.590 110.200 -94.145Q113.430 -81.700 113.430 -66.880Q113.430 -52.250 110.200 -39.995Q106.970 -27.740 99.845 -18.905Q92.720 -10.070 81.225 -5.035Q69.730 -0.000 53.200 -0.000ZM71.820 -66.880Q71.820 -81.890 67.070 -90.155Q62.320 -98.420 53.960 -98.420L51.490 -98.420L51.490 -36.100L53.960 -36.100Q62.320 -36.100 67.070 -44.365Q71.820 -52.630 71.820 -66.880Z"/><path fill="#4B26C8" transform="translate(114.99 0)" d="M47.120 -40.470Q35.530 -40.470 35.530 -31.920Q35.530 -28.690 37.145 -26.980Q38.760 -25.270 41.420 -25.270Q45.790 -25.270 48.165 -28.405Q50.540 -31.540 50.540 -36.480L50.540 -40.470ZM49.400 -63.650L49.400 -65.740Q49.400 -73.150 41.040 -73.150Q35.720 -73.150 31.350 -70.870Q26.980 -68.590 23.750 -65.360L6.080 -89.300Q13.300 -97.280 23.750 -101.555Q34.200 -105.830 44.460 -105.830Q56.430 -105.830 64.220 -102.125Q72.010 -98.420 76.475 -91.580Q80.940 -84.740 82.650 -75.050Q84.360 -65.360 84.360 -53.390L84.360 -0.000L52.440 -0.000L52.440 -9.310L52.060 -9.310Q50.540 -4.560 45.315 -0.760Q40.090 3.040 31.540 3.040Q26.980 3.040 22.040 1.615Q17.100 0.190 13.015 -3.420Q8.930 -7.030 6.175 -13.110Q3.420 -19.190 3.420 -28.500Q3.420 -38.760 7.220 -45.600Q11.020 -52.440 17.195 -56.430Q23.370 -60.420 30.970 -62.035Q38.570 -63.650 46.170 -63.650Z"/></g><g transform="translate(454.475 589) scale(1)"><path fill="#4B26C8" transform="translate(0 0)" d="M40.850 3.420Q34.010 3.420 27.835 2.185Q21.660 0.950 16.435 -1.140Q11.210 -3.230 6.840 -5.890Q2.470 -8.550 -0.570 -11.210L19.190 -42.560Q23.560 -38.950 28.785 -36.670Q34.010 -34.390 39.140 -34.390Q42.370 -34.390 44.555 -36.005Q46.740 -37.620 46.740 -40.660Q46.740 -44.270 43.605 -46.740Q40.470 -49.210 33.820 -52.440Q28.120 -55.100 22.990 -58.425Q17.860 -61.750 13.870 -66.500Q9.880 -71.250 7.505 -77.615Q5.130 -83.980 5.130 -92.530Q5.130 -104.880 9.500 -113.525Q13.870 -122.170 20.615 -127.585Q27.360 -133.000 35.625 -135.470Q43.890 -137.940 51.870 -137.940Q64.030 -137.940 73.625 -134.140Q83.220 -130.340 89.680 -124.260L69.350 -93.290Q66.120 -96.520 61.750 -98.705Q57.380 -100.890 53.390 -100.890Q50.350 -100.890 47.880 -99.370Q45.410 -97.850 45.410 -94.050Q45.410 -91.010 47.975 -89.110Q50.540 -87.210 57.950 -83.600Q62.130 -81.510 67.260 -78.375Q72.390 -75.240 76.950 -70.395Q81.510 -65.550 84.645 -58.710Q87.780 -51.870 87.780 -42.560Q87.780 -30.400 83.790 -21.660Q79.800 -12.920 73.150 -7.410Q66.500 -1.900 58.045 0.760Q49.590 3.420 40.850 3.420Z"/><path fill="#4B26C8" transform="translate(86.82000000000001 0)" d="M89.680 -22.230Q83.790 -9.690 74.005 -2.945Q64.220 3.800 49.590 3.800Q40.470 3.800 32.205 0.380Q23.940 -3.040 17.670 -9.880Q11.400 -16.720 7.790 -26.885Q4.180 -37.050 4.180 -50.730Q4.180 -63.460 7.505 -73.720Q10.830 -83.980 16.720 -91.105Q22.610 -98.230 30.685 -102.030Q38.760 -105.830 48.450 -105.830Q59.660 -105.830 67.640 -101.745Q75.620 -97.660 80.750 -90.250Q85.880 -82.840 88.255 -72.580Q90.630 -62.320 90.630 -50.160L90.630 -41.420L41.230 -41.420Q41.420 -36.480 44.270 -33.060Q47.120 -29.640 50.920 -29.640Q55.100 -29.640 57.570 -32.300Q60.040 -34.960 61.370 -38.760ZM56.050 -64.220Q56.050 -69.730 54.435 -73.245Q52.820 -76.760 49.020 -76.760Q45.410 -76.760 43.225 -73.055Q41.040 -69.350 40.850 -64.220Z"/><path fill="#4B26C8" transform="translate(177.25 0)" d="M9.500 -143.640L49.400 -143.640L49.400 -0.000L9.500 -0.000Z"/><path fill="#4B26C8" transform="translate(232.15 0)" d="M9.500 -143.640L49.400 -143.640L49.400 -0.000L9.500 -0.000Z"/></g><circle cx="710.615" cy="393" r="30" fill="#FF632E"/></svg></span><span class="town">망원동 <svg><use href="#down"/></svg></span><span class="search">물건 이름으로 찾기</span><nav><b>홈</b><span>경매</span><span>채팅</span><span>나</span><button class="btn">＋ 내 물건 팔기</button></nav></div>
+  <div class="pc-body">
+    <aside class="filters">
+      <div class="grp"><h4>거리</h4><ul><li>1km</li><li class="on">3km</li><li>5km</li><li>10km</li></ul></div>
+      <div class="grp"><h4>카테고리</h4><ul><li class="on">전체</li><li>디지털기기</li><li>가구·인테리어</li><li>생활·주방</li><li>스포츠·레저</li></ul></div>
+      <div class="check"><i></i>판매 중만 보기</div>
+      <div class="check" style="margin-top:12px"><i style="background:var(--surface);border:1.5px solid var(--muted)"></i>경매만 보기</div>
+    </aside>
+    <main>
+      <div class="grid-head"><h2>망원동 3km 안</h2><span>최신순</span></div>
+      <div class="cards">
+        <div class="gcard"><div class="ph" style="background:#cdc6bb"></div><h3>레오폴드 FC750R 갈축</h3><p class="price num">58,000원 <span class="safe">안전결제</span></p><p class="sub">망원동 · 12분 전 · 채팅 3</p></div>
+        <div class="gcard"><div class="ph" style="background:#c3c9c4"></div><h3>아이패드 미니 6 64GB 스그</h3><p class="price num">412,000원</p><p class="sub">합정동 · 입찰 7</p><p class="due-line">경매 2시간 14분 남음</p></div>
+        <div class="gcard"><div class="ph" style="background:#bfbcc6"></div><h3>무인양품 스틸 선반 3단</h3><p class="price num">20,000원 <span class="safe">안전결제</span></p><p class="sub">망원동 · 3시간 전 · 찜 5</p></div>
+        <div class="gcard"><div class="ph" style="background:#c9c2b5"></div><h3>닌텐도 스위치 OLED 화이트 풀박</h3><p class="price num">265,000원</p><p class="sub">성산동 · 어제</p></div>
+        <div class="gcard"><div class="ph" style="background:#d2cbc0"></div><h3>캠핑 의자 2개</h3><p class="price num">15,000원</p><p class="sub">망원동 · 어제</p></div>
+        <div class="gcard"><div class="ph" style="background:#c8c4bc"></div><h3>발뮤다 토스터 블랙</h3><p class="price num">120,000원 <span class="safe">안전결제</span></p><p class="sub">연남동 · 어제</p></div>
+        <div class="gcard"><div class="ph" style="background:#cfc8bd"></div><h3>로지텍 MX Master 3S</h3><p class="price num">70,000원</p><p class="sub">망원동 · 2일 전</p></div>
+        <div class="gcard"><div class="ph" style="background:#d6cdc4"></div><h3>모니터암 싱글</h3><p class="price num">25,000원</p><p class="sub">서교동 · 2일 전</p></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+</div>
+</body>
+</html>

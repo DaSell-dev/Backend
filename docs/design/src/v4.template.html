@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DaSell 디자인 v4</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* 라이브·경매 타이머는 빨강(--live), 결제 기한은 탠저린(--dot) */
+/* v4: KREAM·당근·번개장터 레퍼런스. 흰 바탕 + 연회색 구역, 사진 중심 카드, 얇은 선 아이콘, 부드러운 그림자.
+   대표색 바이올렛은 버튼·선택·안전결제 표시에만, 탠저린은 남은 시간에만 */
+:root {
+  --bg: #ffffff; --gray-50: #f5f6f8; --gray-100: #eef0f3; --gray-200: #e3e6eb; --gray-400: #a3a9b4; --gray-600: #6b7280; --ink: #14151a;
+  --brand: #4B26C8; --brand-50: #f0ecfd; --brand-100: #e2dafb; --dot: #FF632E; --dot-50: #fff0ea; --dot-ink: #c2410c; --live: #E5262B; --live-50: #fdecec; --live-ink: #c81e23; --ok: #15803d;
+  --r-photo: 10px; --r-card: 14px; --r-btn: 12px; --r-sheet: 22px;
+  --shadow-1: 0 1px 2px rgb(17 17 26 / .04), 0 4px 14px rgb(17 17 26 / .06);
+  --shadow-2: 0 10px 30px rgb(17 17 26 / .12);
+  --font: "Pretendard", -apple-system, system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font); background: #d9dbe0; color: var(--ink); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; border: 0; background: none; }
+li { list-style: none; }
+.n { font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.board { display: flex; flex-wrap: wrap; gap: 48px; padding: 48px; align-items: flex-start; }
+.f { width: 390px; height: 844px; background: var(--bg); position: relative; overflow: hidden; display: flex; flex-direction: column; }
+.sb { height: 47px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; font-size: 15px; font-weight: 600; }
+.sb i { font-style: normal; font-size: 11px; letter-spacing: 1px; }
+.scroll { flex: 1; overflow: hidden; min-height: 0; }
+.ic { width: 24px; height: 24px; flex: none; }
+.ic.s { width: 18px; height: 18px; }
+.ic.xs { width: 14px; height: 14px; }
+
+/* 상단 */
+.appbar { height: 52px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 16px; }
+.appbar .town { display: flex; align-items: center; gap: 2px; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+.appbar .sp { flex: 1; }
+.iconbtn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
+.navbar { height: 52px; flex: none; display: flex; align-items: center; padding: 0 8px; gap: 2px; }
+.navbar h1 { font-size: 17px; font-weight: 700; flex: 1; }
+.search { margin: 4px 16px 12px; height: 46px; border-radius: 999px; background: var(--gray-50); display: flex; align-items: center; gap: 8px; padding: 0 16px; color: var(--gray-400); font-size: 15px; }
+
+/* 카테고리 타일 (번개장터) */
+.cats { display: flex; gap: 12px; padding: 4px 16px 18px; }
+.cat { flex: 1; display: grid; justify-items: center; gap: 6px; font-size: 12px; color: var(--ink); font-weight: 500; }
+.cat span { width: 56px; height: 56px; border-radius: 16px; background: var(--gray-50); display: grid; place-items: center; color: var(--ink); }
+.cat.live span { background: var(--live-50); color: var(--live-ink); }
+
+.chips { display: flex; gap: 8px; padding: 0 16px 14px; overflow: hidden; }
+.chip { flex: none; height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--gray-200); display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 500; }
+.chip.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.sec-h { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 16px 12px; }
+.sec-h h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+.sec-h span { font-size: 13px; color: var(--gray-600); }
+
+/* 2열 카드 (당근·KREAM) */
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 12px; padding: 0 16px 24px; }
+.card .pic { position: relative; aspect-ratio: 1; border-radius: var(--r-photo); overflow: hidden; background: var(--gray-100); }
+.card .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.card .heart { position: absolute; right: 8px; bottom: 8px; width: 30px; height: 30px; display: grid; place-items: center; color: #fff; }
+.card .state { position: absolute; left: 8px; top: 8px; height: 24px; padding: 0 8px; border-radius: 6px; background: rgb(20 21 26 / .72); color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; }
+.card .timer { position: absolute; left: 8px; top: 8px; height: 24px; padding: 0 8px; border-radius: 6px; background: var(--live); color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 3px; }
+.card .ttl { display: flex; align-items: flex-start; gap: 6px; margin-top: 9px; }
+.card .ttl h3 { flex: 1; min-width: 0; margin-top: 0; }
+.card .like-s { flex: none; color: var(--gray-400); margin-top: -1px; }
+.card h3 { font-size: 14px; font-weight: 500; margin-top: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .price { font-size: 16px; font-weight: 800; margin-top: 3px; letter-spacing: -0.01em; }
+.card .meta { font-size: 12px; color: var(--gray-600); margin-top: 3px; }
+.badge { display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 7px; border-radius: 6px; font-size: 11.5px; font-weight: 700; margin-top: 6px; }
+.badge.safe { background: var(--brand-50); color: var(--brand); }
+.badge.live { background: var(--live-50); color: var(--live-ink); }
+.badge.line { border: 1px solid var(--gray-200); color: var(--gray-600); font-weight: 600; }
+
+.fab { position: absolute; right: 16px; bottom: 96px; height: 50px; padding: 0 20px 0 16px; border-radius: 999px; background: var(--brand); color: #fff; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 6px; box-shadow: var(--shadow-2); }
+.tabs { height: 82px; flex: none; display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 0 26px; border-top: 1px solid var(--gray-100); background: #fff; font-size: 11px; color: var(--gray-400); }
+.tabs span { display: grid; justify-items: center; gap: 3px; }
+.tabs span.on { color: var(--ink); font-weight: 700; }
+
+/* 상세 (당근 구조) */
+.hero { position: relative; height: 390px; background: var(--gray-100); flex: none; }
+.hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero .top { position: absolute; left: 0; right: 0; top: 0; height: 100px; display: flex; align-items: flex-start; justify-content: space-between; padding: 47px 8px 0; background: linear-gradient(rgb(0 0 0 / .35), transparent); color: #fff; }
+.hero .dots { position: absolute; bottom: 14px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; }
+.hero .dots i { width: 6px; height: 6px; border-radius: 50%; background: rgb(255 255 255 / .55); }
+.hero .dots i.on { background: #fff; }
+.seller { display: flex; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--gray-100); }
+.av { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #c9c2e8, #9b8fd6); flex: none; }
+.av.b { background: linear-gradient(135deg, #f3d3c2, #e2a586); }
+.av.c { background: linear-gradient(135deg, #c7e3d6, #8fc4ab); }
+.av.d { background: linear-gradient(135deg, #d6dbe8, #a3aecb); }
+.seller .who { flex: 1; }
+.seller b { font-size: 16px; font-weight: 700; }
+.seller .who p { font-size: 13px; color: var(--gray-600); margin-top: 2px; }
+.trust { text-align: right; }
+.trust b { font-size: 16px; color: var(--brand); font-weight: 800; }
+.trust p { font-size: 12px; color: var(--gray-600); margin-top: 2px; }
+.dt { padding: 18px 16px 12px; }
+.dt h2 { font-size: 21px; font-weight: 800; line-height: 1.35; letter-spacing: -0.025em; }
+.dt .meta { font-size: 13px; color: var(--gray-600); margin-top: 6px; }
+.dt .desc { font-size: 16px; line-height: 1.65; margin-top: 16px; }
+.dt .stat { font-size: 13px; color: var(--gray-400); margin-top: 16px; }
+.bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 16px 30px; border-top: 1px solid var(--gray-100); background: #fff; }
+.bar .like { width: 44px; height: 44px; display: grid; place-items: center; border-right: 1px solid var(--gray-100); padding-right: 12px; margin-right: 2px; }
+.bar .p { flex: 1; }
+.bar .p b { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
+.bar .p small { display: flex; align-items: center; gap: 3px; font-size: 12px; color: var(--brand); font-weight: 700; margin-top: 2px; }
+.btn { height: 52px; padding: 0 22px; border-radius: var(--r-btn); background: var(--brand); color: #fff; font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn.block { width: 100%; }
+.btn.soft { background: var(--gray-50); color: var(--ink); }
+.btn.line { background: #fff; color: var(--ink); border: 1px solid var(--gray-200); }
+.btn.sm { height: 44px; font-size: 15px; padding: 0 16px; }
+.link { display: block; text-align: center; font-size: 14px; color: var(--gray-600); padding: 12px; text-decoration: underline; text-underline-offset: 3px; }
+
+/* 채팅 */
+.ctx { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--gray-100); }
+.ctx img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; }
+.ctx .t { flex: 1; min-width: 0; }
+.ctx .t b { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctx .t span { font-size: 15px; font-weight: 800; }
+.thread { height: 100%; background: var(--gray-50); padding: 16px 14px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; }
+.msg { max-width: 76%; padding: 10px 13px; border-radius: 18px; font-size: 15px; line-height: 1.45; background: #fff; }
+.msg.me { align-self: flex-end; background: var(--brand); color: #fff; border-bottom-right-radius: 6px; }
+.msg.them { border-bottom-left-radius: 6px; }
+.offer { align-self: flex-end; width: 84%; background: #fff; border-radius: 18px; box-shadow: var(--shadow-1); overflow: hidden; }
+.offer .h { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px 0; }
+.offer .h span { font-size: 13px; font-weight: 700; color: var(--gray-600); }
+.tag { display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.tag.ok { background: var(--brand-50); color: var(--brand); }
+.tag.due { background: var(--dot-50); color: var(--dot-ink); }
+.tag.gray { background: var(--gray-50); color: var(--gray-600); }
+.offer .amt { font-size: 24px; font-weight: 800; padding: 6px 14px 10px; letter-spacing: -0.02em; }
+.rows { padding: 0 14px; }
+.rows div { display: flex; align-items: center; gap: 8px; padding: 7px 0; font-size: 14px; }
+.rows div .ic { color: var(--gray-400); }
+.offer .pay { margin: 10px 14px 14px; display: grid; gap: 8px; }
+.offer .due-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--dot-50); font-size: 13px; }
+.offer .due-row b { color: var(--dot-ink); font-size: 14px; }
+.offer .hint { font-size: 12px; color: var(--gray-600); text-align: center; }
+.alert { align-self: stretch; background: #fff; border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow-1); display: flex; gap: 10px; border-left: 4px solid var(--dot); }
+.alert .ic { color: var(--dot-ink); }
+.alert b { font-size: 14px; display: block; }
+.alert p { font-size: 13px; color: var(--gray-600); margin-top: 2px; }
+.alert .act { margin-top: 8px; display: inline-flex; height: 32px; padding: 0 12px; border-radius: 8px; background: var(--gray-50); font-size: 13px; font-weight: 700; align-items: center; }
+.compose { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 12px 30px; background: #fff; border-top: 1px solid var(--gray-100); }
+.compose .plus { width: 40px; height: 40px; border-radius: 50%; background: var(--gray-50); display: grid; place-items: center; }
+.compose .in { flex: 1; height: 42px; border-radius: 999px; background: var(--gray-50); display: flex; align-items: center; padding: 0 16px; font-size: 15px; color: var(--gray-400); }
+
+/* 요약 카드 (토스식 큰 숫자 + 표) */
+.gray-bg { background: var(--gray-50); }
+.panel { margin: 12px 16px; background: #fff; border-radius: var(--r-card); box-shadow: var(--shadow-1); padding: 18px; }
+.panel .eyebrow { display: flex; justify-content: space-between; align-items: center; }
+.panel .big { font-size: 32px; font-weight: 800; letter-spacing: -0.03em; margin-top: 8px; }
+.panel .sub { font-size: 14px; color: var(--gray-600); margin-top: 4px; }
+.kv { margin-top: 14px; border-top: 1px solid var(--gray-100); }
+.kv div { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--gray-100); font-size: 15px; }
+.kv div:last-child { border-bottom: 0; padding-bottom: 0; }
+.kv dt { color: var(--gray-600); }
+.kv dd { font-weight: 700; }
+.kv dd.warn { color: var(--dot-ink); }
+.item-row { display: flex; align-items: center; gap: 12px; }
+.item-row img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; }
+.item-row b { font-size: 15px; font-weight: 600; display: block; }
+.item-row span { font-size: 13px; color: var(--gray-600); }
+.stepper { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 18px; }
+.stepper li { display: grid; justify-items: center; gap: 7px; font-size: 12px; color: var(--gray-400); position: relative; text-align: center; }
+.stepper li i { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid var(--gray-200); position: relative; z-index: 1; }
+.stepper li::before { content: ""; position: absolute; top: 5px; left: -50%; width: 100%; height: 2px; background: var(--gray-200); }
+.stepper li:first-child::before { display: none; }
+.stepper li.done { color: var(--ink); }
+.stepper li.done i { background: var(--brand); border-color: var(--brand); }
+.stepper li.done::before, .stepper li.now::before { background: var(--brand); }
+.stepper li.now { color: var(--brand); font-weight: 700; }
+.stepper li.now i { border-color: var(--brand); box-shadow: 0 0 0 4px var(--brand-100); }
+.actions2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.timeline li { display: grid; grid-template-columns: 20px 1fr auto; gap: 10px; padding: 9px 0; font-size: 14px; align-items: center; }
+.timeline li i { width: 8px; height: 8px; border-radius: 50%; background: var(--gray-200); justify-self: center; }
+.timeline li.now i { background: var(--brand); box-shadow: 0 0 0 4px var(--brand-100); }
+.timeline li span:last-child { color: var(--gray-600); font-size: 13px; }
+.timeline li.now span:nth-child(2) { font-weight: 700; }
+.foot { flex: none; padding: 12px 16px 30px; background: #fff; border-top: 1px solid var(--gray-100); }
+
+/* 시트 */
+.dim { position: absolute; inset: 0; background: rgb(17 17 26 / .45); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: var(--r-sheet) var(--r-sheet) 0 0; padding: 10px 20px 30px; box-shadow: var(--shadow-2); }
+.grab { width: 40px; height: 5px; border-radius: 3px; background: var(--gray-200); margin: 0 auto 16px; }
+.sheet h3 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.sheet .h { display: flex; justify-content: space-between; align-items: center; }
+.lab { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; margin: 18px 0 8px; }
+.lab small { font-weight: 500; color: var(--gray-600); }
+.input { height: 54px; border-radius: 12px; border: 1.5px solid var(--gray-200); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 16px; }
+.input.focus { border-color: var(--brand); }
+.input b { font-size: 22px; font-weight: 800; }
+.input span { font-size: 13px; color: var(--gray-600); }
+.input.ph { color: var(--gray-400); }
+.days { display: flex; gap: 6px; }
+.days span { flex: 1; height: 62px; border-radius: 12px; border: 1px solid var(--gray-200); display: grid; place-items: center; align-content: center; gap: 2px; font-size: 12px; color: var(--gray-600); }
+.days span b { font-size: 17px; color: var(--ink); }
+.days span.on, .times span.on { background: var(--brand-50); border: 1.5px solid var(--brand); color: var(--brand); }
+.days span.on b { color: var(--brand); }
+.times { display: flex; gap: 6px; }
+.times span { flex: 1; height: 46px; border-radius: 12px; border: 1px solid var(--gray-200); display: grid; place-items: center; font-size: 15px; font-weight: 600; }
+.sugg { display: flex; gap: 6px; margin-top: 8px; }
+.sugg span { height: 30px; padding: 0 10px; border-radius: 999px; background: var(--gray-50); font-size: 13px; display: inline-flex; align-items: center; }
+
+/* 경매 (어두운 화면은 경매에만) */
+.f.dark { background: #0f0e13; color: #f4f2f8; --gray-50: #1b1922; --gray-100: #24212c; --gray-200: #33303d; --gray-400: #a39fb0; --gray-600: #c9c4d9; }
+.f.dark .hero { height: 300px; }
+.live-pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; background: var(--live); color: #fff; font-size: 13px; font-weight: 800; }
+.live-pill i { width: 6px; height: 6px; border-radius: 50%; background: #fff; }
+.auc { padding: 16px; display: grid; gap: 14px; }
+.auc h2 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+.auc .meta { font-size: 14px; color: var(--gray-600); margin-top: 4px; }
+.price-box { display: grid; grid-template-columns: 1fr auto; align-items: end; padding: 16px; border-radius: 16px; background: var(--gray-50); }
+.price-box small { font-size: 13px; color: var(--gray-600); }
+.price-box b { display: block; font-size: 32px; font-weight: 800; letter-spacing: -0.03em; margin-top: 2px; }
+.price-box .t { text-align: right; }
+.price-box .t b { font-size: 22px; color: #ff4a4f; }
+.outbid { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 12px; background: #2a2347; color: #e6e0ff; font-size: 14px; font-weight: 700; }
+.bids li { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--gray-100); font-size: 15px; }
+.bids li span:first-child { color: var(--gray-600); }
+.bids li.me span:first-child { color: #c4b5fd; font-weight: 700; }
+.bidbar .btn { white-space: nowrap; padding: 0 10px; font-size: 15px; }
+.bidbar { flex: none; display: grid; grid-template-columns: 1fr 1fr 1.9fr; gap: 8px; padding: 12px 16px 30px; border-top: 1px solid var(--gray-100); }
+.f.dark .btn { background: #8b74ff; color: #fff; }
+.f.dark .btn.soft { background: var(--gray-50); color: #f4f2f8; }
+
+/* 목록형 (채팅·나의 거래) */
+.lrow { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.lrow + .lrow { border-top: 1px solid var(--gray-100); }
+.lrow .mid { flex: 1; min-width: 0; }
+.lrow .mid .top { display: flex; align-items: center; gap: 6px; }
+.lrow .mid b { font-size: 15px; font-weight: 700; }
+.lrow .mid small { font-size: 12px; color: var(--gray-400); }
+.lrow .mid p { font-size: 14px; color: var(--gray-600); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lrow .mid p.unread { color: var(--ink); font-weight: 600; }
+.lrow img { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; flex: none; }
+.cnt { min-width: 20px; height: 20px; border-radius: 10px; background: var(--dot); color: #fff; font-size: 11px; font-weight: 800; display: inline-grid; place-items: center; padding: 0 6px; }
+.seg { display: flex; gap: 20px; padding: 0 16px; border-bottom: 1px solid var(--gray-100); }
+.seg span { padding: 12px 0; font-size: 15px; color: var(--gray-400); font-weight: 600; }
+.seg span.on { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
+.me-head { display: flex; align-items: center; gap: 14px; padding: 8px 16px 16px; }
+.me-head .av { width: 60px; height: 60px; }
+.me-head b { font-size: 20px; font-weight: 800; }
+.me-head p { font-size: 13px; color: var(--gray-600); margin-top: 3px; }
+.money { margin: 0 16px 16px; border-radius: 16px; background: var(--ink); color: #fff; padding: 18px; }
+.money small { font-size: 13px; color: #b9bcc6; }
+.money b { display: block; font-size: 28px; font-weight: 800; margin-top: 4px; letter-spacing: -0.02em; }
+.money p { font-size: 13px; color: #b9bcc6; margin-top: 6px; }
+.money .row { display: flex; justify-content: space-between; align-items: flex-end; }
+.money .chipw { height: 34px; padding: 0 12px; border-radius: 999px; background: rgb(255 255 255 / .12); font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; }
+
+/* 등록 */
+.form { padding: 4px 16px 20px; }
+.photos { display: flex; gap: 8px; padding: 12px 0 4px; }
+.photos .add { width: 76px; height: 76px; border-radius: 12px; border: 1.5px dashed var(--gray-200); display: grid; place-items: center; align-content: center; gap: 2px; font-size: 12px; color: var(--gray-600); }
+.photos img { width: 76px; height: 76px; border-radius: 12px; object-fit: cover; }
+.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg2 span { height: 48px; border-radius: 12px; border: 1px solid var(--gray-200); display: grid; place-items: center; font-size: 15px; color: var(--gray-600); font-weight: 600; }
+.seg2 span.on { background: var(--brand-50); border: 1.5px solid var(--brand); color: var(--brand); }
+.note { font-size: 13px; color: var(--gray-600); margin-top: 8px; display: flex; align-items: center; gap: 4px; }
+
+/* 동네 */
+.onb { padding: 16px 20px; }
+.onb h2 { font-size: 26px; font-weight: 800; line-height: 1.3; letter-spacing: -0.03em; }
+.onb p.s { font-size: 15px; color: var(--gray-600); margin-top: 8px; }
+.map { margin: 18px 0; height: 190px; border-radius: 16px; background: linear-gradient(135deg, #eef0f7 25%, #e7eaf3 25%, #e7eaf3 50%, #eef0f7 50%, #eef0f7 75%, #e7eaf3 75%); background-size: 28px 28px; position: relative; overflow: hidden; }
+.map .ring { position: absolute; left: 50%; top: 50%; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; background: rgb(75 38 200 / .12); border: 2px solid rgb(75 38 200 / .5); }
+.map .pin { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--brand); border: 3px solid #fff; box-shadow: var(--shadow-1); }
+.map .lbl { position: absolute; left: 50%; top: 50%; transform: translate(-50%, 18px); background: #fff; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; box-shadow: var(--shadow-1); white-space: nowrap; }
+.radius-chips { display: flex; gap: 8px; }
+.radius-chips span { flex: 1; height: 44px; border-radius: 12px; border: 1px solid var(--gray-200); display: grid; place-items: center; font-size: 15px; font-weight: 600; }
+.radius-chips span.on { background: var(--brand-50); border: 1.5px solid var(--brand); color: var(--brand); }
+
+/* PC */
+.f.pc { width: 1280px; height: 820px; }
+.pc-top { height: 72px; flex: none; display: flex; align-items: center; gap: 24px; padding: 0 48px; border-bottom: 1px solid var(--gray-100); }
+.pc-top .logo { height: 28px; }
+.pc-top .search { flex: 1; max-width: 520px; margin: 0; height: 44px; }
+.pc-top nav { margin-left: auto; display: flex; align-items: center; gap: 24px; font-size: 15px; color: var(--gray-600); font-weight: 600; }
+.pc-top nav b { color: var(--ink); }
+.pc-wrap { flex: 1; display: grid; grid-template-columns: 220px 1fr; gap: 40px; padding: 28px 48px; overflow: hidden; }
+.side h4 { font-size: 13px; color: var(--gray-600); font-weight: 700; margin-bottom: 8px; }
+.side .g { margin-bottom: 24px; }
+.side li { font-size: 15px; padding: 7px 10px; border-radius: 8px; display: flex; justify-content: space-between; }
+.side li.on { background: var(--gray-50); font-weight: 700; }
+.side .ck { display: flex; align-items: center; gap: 8px; font-size: 15px; padding: 7px 0; }
+.side .ck i { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--gray-200); display: grid; place-items: center; }
+.side .ck i.on { background: var(--brand); border-color: var(--brand); }
+.grid.pc4 { grid-template-columns: repeat(4, 1fr); gap: 28px 18px; padding: 0; }
+.pc-detail { flex: 1; display: grid; grid-template-columns: 1fr 440px; gap: 48px; padding: 32px 120px; overflow: hidden; }
+.pc-detail .main img { width: 100%; height: 560px; object-fit: cover; border-radius: 16px; display: block; }
+.thumbs { display: flex; gap: 8px; margin-top: 12px; }
+.thumbs img { width: 72px !important; height: 72px !important; border-radius: 10px !important; opacity: .55; }
+.thumbs img.on { opacity: 1; outline: 2px solid var(--ink); outline-offset: 2px; }
+.pc-side { display: grid; align-content: start; gap: 16px; }
+.pc-side h2 { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.3; }
+.pc-side .meta { font-size: 14px; color: var(--gray-600); margin-top: -8px; }
+.pc-side .big { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; }
+.pc-side .seller { border: 1px solid var(--gray-100); border-radius: 14px; }
+.pc-side .desc { font-size: 16px; line-height: 1.7; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z M10 20.5h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 4v11M8 8l4-4 4 4M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="18.5" r="1.6" fill="currentColor"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v4l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6-5.6-6-11a6 6 0 0112 0c0 5.4-6 11-6 11z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 10v4M12 17v.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="t-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="t-live" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="t-chat" viewBox="0 0 24 24"><path d="M4 6a2 2 0 012-2h12a2 2 0 012 2v9a2 2 0 01-2 2H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="t-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="t-me" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 20c1-3.6 4-5.5 7.5-5.5s6.5 1.9 7.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="c-digital" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 18h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="c-furn" viewBox="0 0 24 24"><path d="M5 12V8a3 3 0 013-3h8a3 3 0 013 3v4M4 12h16v5H4zM6 17v3M18 17v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="c-kitchen" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 10h16M8 14h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="c-sport" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 9.5c4 1 11 1 15 0M4.5 14.5c4-1 11-1 15 0" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+</defs></svg>
+
+<div class="board">
+
+<!-- 1 홈 -->
+<div class="f" data-name="v4 / 1 홈">
+  <div class="sb"><span class="n">9:41</span><i>●●● ▮</i></div>
+  <div class="appbar"><span class="town">망원동 <svg class="ic s"><use href="#i-down"/></svg></span><span class="sp"></span><span class="iconbtn"><svg class="ic"><use href="#i-bell"/></svg></span></div>
+  <div class="search"><svg class="ic s"><use href="#i-search"/></svg>망원동 근처에서 찾기</div>
+  <div class="scroll">
+    <div class="cats">
+      <div class="cat live"><span><svg class="ic"><use href="#t-live"/></svg></span>라이브 경매</div>
+      <div class="cat"><span><svg class="ic"><use href="#c-digital"/></svg></span>디지털</div>
+      <div class="cat"><span><svg class="ic"><use href="#c-furn"/></svg></span>가구</div>
+      <div class="cat"><span><svg class="ic"><use href="#c-kitchen"/></svg></span>생활·주방</div>
+      <div class="cat"><span><svg class="ic"><use href="#c-sport"/></svg></span>스포츠</div>
+    </div>
+    <div class="chips"><span class="chip on">3km</span><span class="chip">판매 중만</span><span class="chip">안전결제</span><span class="chip">가격 <svg class="ic xs"><use href="#i-down"/></svg></span></div>
+    <div class="sec-h"><h2>망원동 새 물건</h2><span>최신순</span></div>
+    <div class="grid">
+      <div class="card"><div class="pic"><img src="{{IMG:keyboard}}"></div><div class="ttl"><h3>레오폴드 FC750R 갈축</h3><span class="like-s"><svg class="ic s"><use href="#i-heart"/></svg></span></div><p class="price n">58,000원</p><p class="meta">망원동 · 12분 전</p><span class="badge safe"><svg class="ic xs"><use href="#i-shield"/></svg>안전결제</span></div>
+      <div class="card"><div class="pic"><img src="{{IMG:tablet}}"></div><div class="ttl"><h3>아이패드 미니 6 64GB</h3><span class="like-s"><svg class="ic s"><use href="#i-heart"/></svg></span></div><p class="price n">412,000원</p><p class="meta">합정동 · 입찰 7</p><span class="badge live n"><svg class="ic xs"><use href="#i-clock"/></svg>경매 2:14:09 남음</span></div>
+      <div class="card"><div class="pic"><img src="{{IMG:chair}}"><span class="state">예약중</span></div><div class="ttl"><h3>이케아 포엥 암체어</h3><span class="like-s"><svg class="ic s"><use href="#i-heart"/></svg></span></div><p class="price n">35,000원</p><p class="meta">서교동 · 1시간 전</p></div>
+      <div class="card"><div class="pic"><img src="{{IMG:shelf}}"></div><div class="ttl"><h3>무인양품 스틸 선반 3단</h3><span class="like-s"><svg class="ic s"><use href="#i-heart"/></svg></span></div><p class="price n">20,000원</p><p class="meta">망원동 · 3시간 전</p><span class="badge safe"><svg class="ic xs"><use href="#i-shield"/></svg>안전결제</span></div>
+    </div>
+  </div>
+  <button class="fab"><svg class="ic s"><use href="#i-plus"/></svg>내 물건 팔기</button>
+  <nav class="tabs"><span class="on"><svg class="ic"><use href="#t-home"/></svg>홈</span><span><svg class="ic"><use href="#t-live"/></svg>경매</span><span><svg class="ic"><use href="#t-chat"/></svg>채팅</span><span><svg class="ic"><use href="#t-heart"/></svg>찜</span><span><svg class="ic"><use href="#t-me"/></svg>나</span></nav>
+</div>
+
+<!-- 2 상세 -->
+<div class="f" data-name="v4 / 2 상세">
+  <div class="scroll">
+    <div class="hero"><img src="{{IMG:keyboard}}"><div class="top"><span class="iconbtn"><svg class="ic"><use href="#i-back"/></svg></span><span style="display:flex"><span class="iconbtn"><svg class="ic"><use href="#i-share"/></svg></span><span class="iconbtn"><svg class="ic"><use href="#i-more"/></svg></span></span></div><div class="dots"><i class="on"></i><i></i><i></i><i></i></div></div>
+    <div class="seller"><div class="av"></div><div class="who"><b>지우</b><p>망원동 · 응답 10분 안</p></div><div class="trust"><b class="n">거래 23</b><p>후기 4.9</p></div></div>
+    <div class="dt">
+      <h2>레오폴드 FC750R 갈축</h2>
+      <p class="meta">디지털기기 · 12분 전</p>
+      <p class="desc">작년 봄에 사서 회사에서만 썼어요. 키캡 번들이랑 박스 있어요. 망원역 근처면 퇴근길에 드릴 수 있어요.</p>
+      <p class="stat">채팅 3 · 찜 8 · 조회 112</p>
+    </div>
+  </div>
+  <div class="bar"><span class="like"><svg class="ic"><use href="#i-heart"/></svg></span><div class="p"><b class="n">58,000원</b><small><svg class="ic xs"><use href="#i-shield"/></svg>안전결제 가능</small></div><button class="btn">거래 제안하기</button></div>
+</div>
+
+<!-- 9 거래 제안 시트 -->
+<div class="f" data-name="v4 / 9 거래 제안">
+  <div class="scroll"><div class="hero" style="height:240px"><img src="{{IMG:keyboard}}"></div></div>
+  <div class="dim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="h"><h3>거래 제안</h3><span class="tag gray">결제는 수락 후</span></div>
+    <div class="lab">가격<small class="n">판매가 58,000원</small></div>
+    <div class="input focus"><b class="n">55,000원</b><span class="n">-3,000원</span></div>
+    <div class="lab">날짜</div>
+    <div class="days"><span>오늘<b class="n">28</b></span><span>화<b class="n">29</b></span><span>수<b class="n">30</b></span><span class="on">목<b class="n">31</b></span><span>금<b class="n">1</b></span><span>토<b class="n">2</b></span></div>
+    <div class="lab">시간<small>저녁</small></div>
+    <div class="times n"><span>6:00</span><span>6:30</span><span class="on">7:00</span><span>7:30</span><span>8:00</span></div>
+    <div class="lab">만날 곳</div>
+    <div class="input">망원역 2번 출구<svg class="ic s" style="color:var(--gray-400)"><use href="#i-pin"/></svg></div>
+    <button class="btn block" style="margin-top:20px">제안 보내기</button>
+  </div>
+</div>
+
+<!-- 3 채팅 -->
+<div class="f" data-name="v4 / 3 채팅">
+  <div class="sb"><span class="n">9:41</span><i>●●● ▮</i></div>
+  <div class="navbar"><span class="iconbtn"><svg class="ic"><use href="#i-back"/></svg></span><h1>지우</h1><span class="iconbtn"><svg class="ic"><use href="#i-more"/></svg></span></div>
+  <div class="ctx"><img src="{{IMG:keyboard}}"><div class="t"><b>레오폴드 FC750R 갈축</b><span class="n">58,000원</span></div><button class="btn sm soft">다시 제안</button></div>
+  <div class="scroll"><div class="thread">
+    <div class="msg me">아직 있어요?</div>
+    <div class="msg them">네 있어요. 망원역 2번 출구 괜찮으세요?</div>
+    <div class="offer">
+      <div class="h"><span>거래 제안</span><span class="tag ok">수락됨</span></div>
+      <p class="amt n">55,000원</p>
+      <div class="rows"><div><svg class="ic s"><use href="#i-cal"/></svg>12월 31일 목요일 저녁 7시</div><div><svg class="ic s"><use href="#i-pin"/></svg>망원역 2번 출구</div></div>
+      <div class="pay">
+        <div class="due-row"><span>12월 28일 오후 3시까지</span><b class="n">5시간 19분 남음</b></div>
+        <button class="btn block">55,000원 결제하기</button>
+        <p class="hint">DaSell이 맡아뒀다가 받은 뒤 판매자에게 보내요</p>
+      </div>
+    </div>
+  </div></div>
+  <div class="compose"><span class="plus"><svg class="ic s"><use href="#i-plus"/></svg></span><span class="in">메시지 보내기</span></div>
+</div>
+
+<!-- 3-2 계좌번호 경고 -->
+<div class="f" data-name="v4 / 3-2 채팅 경고">
+  <div class="sb"><span class="n">9:41</span><i>●●● ▮</i></div>
+  <div class="navbar"><span class="iconbtn"><svg class="ic"><use href="#i-back"/></svg></span><h1>민재</h1><span class="iconbtn"><svg class="ic"><use href="#i-more"/></svg></span></div>
+  <div class="ctx"><img src="{{IMG:console}}"><div class="t"><b>닌텐도 스위치 OLED 화이트</b><span class="n">265,000원</span></div><button class="btn sm">거래 제안</button></div>
+  <div class="scroll"><div class="thread">
+    <div class="msg me">주말에 볼 수 있을까요?</div>
+    <div class="msg them">찾는 분이 많아서요. 먼저 입금해 주시면 빼둘게요. 국민 0000-00-000000</div>
+    <div class="alert"><svg class="ic"><use href="#i-alert"/></svg><div><b>계좌번호가 있는 메시지예요</b><p>DaSell 밖에서 보낸 돈은 돌려받기 어려워요</p><span class="act">신고하기</span></div></div>
+  </div></div>
+  <div class="compose"><span class="plus"><svg class="ic s"><use href="#i-plus"/></svg></span><span class="in">메시지 보내기</span></div>
+</div>
+
+<!-- 4 결제 -->
+<div class="f gray-bg" data-name="v4 / 4 결제">
+  <div class="sb"><span class="n">9:41</span><i>●●● ▮</i></div>
+  <div class="navbar"><span class="iconbtn"><svg class="ic"><use href="#i-back"/></svg></span><h1>결제</h1></div>
+  <div class="scroll">
+    <div class="panel">
+      <div class="item-row"><img src="{{IMG:keyboard}}"><div><b>레오폴드 FC750R 갈축</b><span>판매자 지우</span></div></div>
+      <dl class="kv"><div><dt>상품 금액</dt><dd class="n">55,000원</dd></div><div><dt>결제 기한</dt><dd class="warn n">5시간 19분 남음</dd></div></dl>
+    </div>
+    <div class="panel">
+      <div class="eyebrow"><b style="font-size:16px">돈이 가는 순서</b><span class="tag ok"><svg class="ic xs"><use href="#i-shield"/></svg>안전결제</span></div>
+      <ul class="timeline" style="margin-top:10px">
+        <li class="now"><i></i><span>결제, DaSell이 맡아요</span><span class="n">오늘</span></li>
+        <li><i></i><span>망원역 2번 출구에서 만남</span><span class="n">12/31 19:00</span></li>
+        <li><i></i><span>받았어요 누르고 3일 뒤 지급</span><span class="n">1/3 19:00</span></li>
+        <li><i></i><span>아무것도 안 누르면 지급</span><span class="n">1/7</span></li>
+      </ul>
+      <p style="font-size:13px;color:var(--gray-600);margin-top:10px;padding-top:12px;border-top:1px solid var(--gray-100)">못 만나면 1월 7일 전에 '못 받았어요'를 누르면 55,000원을 돌려받아요</p>
+    </div>
+  </div>
+  <div class="foot"><button class="btn block">55,000원 결제하기</button></div>
+</div>
+
+<!-- 5 거래 상태 · 만남 전 -->
+<div class="f gray-bg" data-name="v4 / 5 거래 · 만남 전">
+  <div class="sb"><span class="n">9:41</span><i>●●● ▮</i></div>
+  <div class="navbar"><span class="iconbtn"><svg class="ic"><use href="#i-back"/></svg></span><h1>거래</h1></div>
+  <div class="scroll">
+    <div class="panel">
+      <div class="eyebrow"><span class="tag ok">만남 예정</span><span style="font-size:13px;color:var(--gray-600)">D-3</span></div>
+      <p class="big n" style="font-size:26px">12월 31일 목 19:00</p>
+      <p class="sub" style="display:flex;align-items:center;gap:4px"><svg class="ic xs"><use href="#i-pin"/></svg>망원역 2번 출구</p>
+      <div class="actions2"><button class="btn sm">채팅하기</button><button class="btn sm soft">길찾기</button></div>
+      <ol class="stepper"><li class="done"><i></i>결제</li><li class="now"><i></i>만남</li><li><i></i>받았어요</li><li><i></i>지급 예정</li><li><i></i>완료</li></ol>
+    </div>
+    <div class="panel">
+      <div class="item-row"><img src="{{IMG:keyboard}}"><div><b>레오폴드 FC750R 갈축</b><span class="n">55,000원 · DaSell이 보관 중</span></div></div>
+      <dl class="kv"><div><dt>받았어요 버튼</dt><dd class="n">12월 31일부터</dd></div><div><dt>자동 지급</dt><dd class="n">1월 7일</dd></div></dl>
+    </div>
+    <div style="padding:4px 16px"><button class="btn block line sm">문제가 있어요</button></div>
+  </div>
+</div>
+
+<!-- 5-1 받았어요 확인 -->
+<div class="f gray-bg" data-name="v4 / 5-1 받았어요 확인">
+  <div class="sb"><span class="n">9:41</span><i>●●● ▮</i></div>
+  <div class="navbar"><span class="iconbtn"><svg class="ic"><use href="#i-back"/></svg></span><h1>거래</h1></div>
+  <div class="scroll"><div class="panel"><div class="item-row"><img src="{{IMG:keyboard}}"><div><b>레오폴드 FC750R 갈축</b><span class="n">55,000원</span></div></div></div></div>
+  <div class="dim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3>물건 받으셨어요?</h3>
+    <dl class="kv"><div><dt>판매자에게 가는 날</dt><dd class="n">1월 3일 일 19:00</dd></div><div><dt>금액</dt><dd class="n">55,000원</dd></div><div><dt>누른 뒤 '못 받았어요'</dt><dd class="warn">불가</dd></div></dl>
+    <div style="display:grid;gap:8px;margin-top:20px"><button class="btn block">받았어요</button><button class="btn block soft">닫기</button></div>
+  </div>
+</div>
+
+<!-- 5 받았어요 후 -->
+<div class="f gray-bg" data-name="v4 / 5 거래 · 받았어요 후">
+  <div class="sb"><span class="n">9:41</span><i>●●● ▮</i></div>
+  <div class="navbar"><span class="iconbtn"><svg class="ic"><use href="#i-back"/></svg></span><h1>거래</h1></div>
+  <div class="scroll">
+    <div class="panel">
+      <div class="eyebrow"><span class="tag ok">지급 예정</span></div>
+      <p class="big n">55,000원</p>
+      <dl class="kv"><div><dt>판매자에게 가는 날</dt><dd class="n">1월 3일 일 19:00</dd></div><div><dt>멈출 수 있는 때</dt><dd class="n">그 전까지</dd></div><div><dt>받은 시각</dt><dd class="n">12월 31일 19:12</dd></div></dl>
+      <ol class="stepper"><li class="done"><i></i>결제</li><li class="done"><i></i>만남</li><li class="done"><i></i>받았어요</li><li class="now"><i></i>지급 예정</li><li><i></i>완료</li></ol>
+    </div>
+    <div style="padding:4px 16px"><button class="btn block line sm">문제가 있어요</button></div>
+    <a class="link">지금 판매자에게 보내기</a>
+  </div>
+</div>
+
+<!-- 10 라이브 경매 -->
+<div class="f dark" data-name="v4 / 10 라이브 경매">
+  <div class="scroll">
+    <div class="hero"><img src="{{IMG:tablet}}"><div class="top"><span class="iconbtn"><svg class="ic"><use href="#i-back"/></svg></span><span class="live-pill" style="margin:8px 12px 0 0"><i></i>LIVE</span></div></div>
+    <div class="auc">
+      <div><h2>아이패드 미니 6 64GB</h2><p class="meta">합정동 · 판매자 하늘 · 시작가 300,000원</p></div>
+      <div class="price-box"><div><small>지금 최고가</small><b class="n">412,000원</b></div><div class="t"><small>마감까지</small><b class="n">02:14:09</b></div></div>
+      <div class="outbid"><svg class="ic s"><use href="#i-alert"/></svg>내 입찰 405,000원보다 높은 입찰이 있어요</div>
+      <ul class="bids"><li><span>입찰자 4</span><span class="n">412,000원 · 방금</span></li><li class="me"><span>나</span><span class="n">405,000원 · 2분 전</span></li></ul>
+    </div>
+  </div>
+  <div class="bidbar"><button class="btn soft n">+1,000</button><button class="btn soft n">+5,000</button><button class="btn n">413,000원 입찰</button></div>
+</div>
+
+<!-- 8 채팅 목록 -->
+<div class="f" data-name="v4 / 8 채팅 목록">
+  <div class="sb"><span class="n">9:41</span><i>●●● ▮</i></div>
+  <div class="navbar" style="padding-left:16px"><h1 style="font-size:22px;font-weight:800">채팅</h1><span class="iconbtn"><svg class="ic"><use href="#i-bell"/></svg></span></div>
+  <div class="chips" style="padding-top:4px"><span class="chip on">전체</span><span class="chip">판매</span><span class="chip">구매</span><span class="chip">안 읽음</span></div>
+  <div class="scroll">
+    <div class="lrow"><div class="av"></div><div class="mid"><div class="top"><b>지우</b><small>망원동 · 3분 전</small></div><p class="unread">내일 7시에 뵐게요</p><span class="tag due" style="margin-top:6px">결제 5시간 19분 남음</span></div><img src="{{IMG:keyboard}}"></div>
+    <div class="lrow"><div class="av b"></div><div class="mid"><div class="top"><b>하늘</b><small>합정동 · 21분 전</small><span class="cnt n">2</span></div><p class="unread">38,000원 · 1월 2일 · 합정역</p><span class="tag ok" style="margin-top:6px">제안 받음</span></div><img src="{{IMG:chair}}"></div>
+    <div class="lrow"><div class="av c"></div><div class="mid"><div class="top"><b>민수</b><small>서교동 · 어제</small></div><p>네 감사합니다!</p></div><img src="{{IMG:shelf}}"></div>
+    <div class="lrow"><div class="av d"></div><div class="mid"><div class="top"><b>소연</b><small>망원동 · 12월 24일</small></div><p>거래 완료</p></div><img src="{{IMG:camping}}"></div>
+  </div>
+  <nav class="tabs"><span><svg class="ic"><use href="#t-home"/></svg>홈</span><span><svg class="ic"><use href="#t-live"/></svg>경매</span><span class="on"><svg class="ic"><use href="#t-chat"/></svg>채팅</span><span><svg class="ic"><use href="#t-heart"/></svg>찜</span><span><svg class="ic"><use href="#t-me"/></svg>나</span></nav>
+</div>
+
+<!-- 11 나 -->
+<div class="f" data-name="v4 / 11 나">
+  <div class="sb"><span class="n">9:41</span><i>●●● ▮</i></div>
+  <div class="navbar" style="padding-left:16px"><h1 style="font-size:22px;font-weight:800">나</h1><span class="iconbtn"><svg class="ic"><use href="#i-more"/></svg></span></div>
+  <div class="scroll">
+    <div class="me-head"><div class="av"></div><div><b>정원</b><p>망원동 · 거래 12 · 후기 4.8</p></div></div>
+    <div class="money"><small>지급 예정</small><div class="row"><b class="n">20,000원</b><span class="chipw">내역</span></div><p class="n">1월 2일 토 19:00 · 통장으로 받기는 준비 중</p></div>
+    <div class="seg"><span class="on">진행 중 3</span><span>판매</span><span>구매</span></div>
+    <div class="lrow"><img src="{{IMG:keyboard}}"><div class="mid"><b>레오폴드 FC750R 갈축</b><p class="n">구매 · 12월 31일 목 19:00</p></div><span class="tag ok">만남 예정</span></div>
+    <div class="lrow"><img src="{{IMG:chair}}"><div class="mid"><b>이케아 포엥 암체어</b><p>판매 · 구매자 결제 전</p></div><span class="tag due">결제 대기</span></div>
+    <div class="lrow"><img src="{{IMG:shelf}}"><div class="mid"><b>무인양품 스틸 선반 3단</b><p class="n">판매 · 20,000원 · 1월 2일</p></div><span class="tag gray">지급 예정</span></div>
+  </div>
+  <nav class="tabs"><span><svg class="ic"><use href="#t-home"/></svg>홈</span><span><svg class="ic"><use href="#t-live"/></svg>경매</span><span><svg class="ic"><use href="#t-chat"/></svg>채팅</span><span><svg class="ic"><use href="#t-heart"/></svg>찜</span><span class="on"><svg class="ic"><use href="#t-me"/></svg>나</span></nav>
+</div>
+
+<!-- 7 내 물건 팔기 -->
+<div class="f" data-name="v4 / 7 내 물건 팔기">
+  <div class="sb"><span class="n">9:41</span><i>●●● ▮</i></div>
+  <div class="navbar"><span class="iconbtn"><svg class="ic"><use href="#i-back"/></svg></span><h1>내 물건 팔기</h1></div>
+  <div class="scroll"><div class="form">
+    <div class="photos"><div class="add"><svg class="ic"><use href="#i-cam"/></svg><span class="n">2/10</span></div><img src="{{IMG:tablet}}"><img src="{{IMG:keyboard}}"></div>
+    <div class="lab">제목</div><div class="input">아이패드 미니 6 64GB</div>
+    <div class="lab">판매 방식</div><div class="seg2"><span>가격 정해서</span><span class="on">경매로</span></div>
+    <div class="lab">시작가<small>수수료 0원</small></div><div class="input focus"><b class="n" style="font-size:18px">300,000원</b></div>
+    <div class="lab">마감</div><div class="seg2"><span class="on">24시간 뒤</span><span>3일 뒤</span></div>
+    <div class="lab">만나고 싶은 곳<small>선택</small></div><div class="input ph">예: 합정역, 평일 저녁</div>
+  </div></div>
+  <div class="foot"><button class="btn block">경매 올리기</button></div>
+</div>
+
+<!-- 6 동네 설정 -->
+<div class="f" data-name="v4 / 6 동네 설정">
+  <div class="sb"><span class="n">9:41</span><i>●●● ▮</i></div>
+  <div class="scroll"><div class="onb">
+    <h2>어느 동네에서<br>거래할까요?</h2>
+    <p class="s">고른 거리 안의 물건만 보여요</p>
+    <div class="map"><span class="ring"></span><span class="pin"></span><span class="lbl">망원동</span></div>
+    <div class="search" style="margin:0 0 14px"><svg class="ic s"><use href="#i-search"/></svg>동네 이름으로 찾기</div>
+    <div class="lab" style="margin-top:4px">보여줄 거리</div>
+    <div class="radius-chips n"><span>1km</span><span class="on">3km</span><span>5km</span><span>10km</span></div>
+  </div></div>
+  <div class="foot"><button class="btn block">망원동으로 시작</button></div>
+</div>
+
+<!-- P1 PC 목록 -->
+<div class="f pc" data-name="v4 / P1 PC 목록">
+  <div class="pc-top"><span class="logo">{{LOGO}}</span><span class="appbar" style="padding:0;height:auto"><span class="town" style="font-size:16px">망원동 <svg class="ic s"><use href="#i-down"/></svg></span></span><div class="search"><svg class="ic s"><use href="#i-search"/></svg>망원동 근처에서 찾기</div><nav><b>홈</b><span>경매</span><span>채팅</span><span>찜</span><button class="btn sm"><svg class="ic s"><use href="#i-plus"/></svg>내 물건 팔기</button></nav></div>
+  <div class="pc-wrap">
+    <aside class="side">
+      <div class="g"><h4>거리</h4><ul><li>1km</li><li class="on">3km</li><li>5km</li><li>10km</li></ul></div>
+      <div class="g"><h4>카테고리</h4><ul><li class="on">전체</li><li>디지털기기</li><li>가구·인테리어</li><li>생활·주방</li><li>스포츠·레저</li></ul></div>
+      <div class="ck"><i class="on"></i>판매 중만</div><div class="ck"><i></i>안전결제만</div><div class="ck"><i></i>경매만</div>
+    </aside>
+    <main>
+      <div class="sec-h" style="padding:0 0 16px"><h2 style="font-size:22px">망원동 3km 안</h2><span>최신순</span></div>
+      <div class="grid pc4">
+        <div class="card"><div class="pic"><img src="{{IMG:keyboard}}"></div><div class="ttl"><h3>레오폴드 FC750R 갈축</h3><span class="like-s"><svg class="ic s"><use href="#i-heart"/></svg></span></div><p class="price n">58,000원</p><p class="meta">망원동 · 12분 전</p><span class="badge safe"><svg class="ic xs"><use href="#i-shield"/></svg>안전결제</span></div>
+        <div class="card"><div class="pic"><img src="{{IMG:tablet}}"></div><div class="ttl"><h3>아이패드 미니 6 64GB</h3><span class="like-s"><svg class="ic s"><use href="#i-heart"/></svg></span></div><p class="price n">412,000원</p><p class="meta">합정동 · 입찰 7</p><span class="badge live n"><svg class="ic xs"><use href="#i-clock"/></svg>경매 2:14:09 남음</span></div>
+        <div class="card"><div class="pic"><img src="{{IMG:shelf}}"></div><div class="ttl"><h3>무인양품 스틸 선반 3단</h3><span class="like-s"><svg class="ic s"><use href="#i-heart"/></svg></span></div><p class="price n">20,000원</p><p class="meta">망원동 · 3시간 전</p><span class="badge safe"><svg class="ic xs"><use href="#i-shield"/></svg>안전결제</span></div>
+        <div class="card"><div class="pic"><img src="{{IMG:console}}"></div><div class="ttl"><h3>닌텐도 스위치 OLED 화이트</h3><span class="like-s"><svg class="ic s"><use href="#i-heart"/></svg></span></div><p class="price n">265,000원</p><p class="meta">성산동 · 어제</p></div>
+        <div class="card"><div class="pic"><img src="{{IMG:toaster}}"></div><div class="ttl"><h3>미니 오븐 토스터 블랙</h3><span class="like-s"><svg class="ic s"><use href="#i-heart"/></svg></span></div><p class="price n">45,000원</p><p class="meta">연남동 · 어제</p><span class="badge safe"><svg class="ic xs"><use href="#i-shield"/></svg>안전결제</span></div>
+        <div class="card"><div class="pic"><img src="{{IMG:mouse}}"></div><div class="ttl"><h3>로지텍 MX Master 3S</h3><span class="like-s"><svg class="ic s"><use href="#i-heart"/></svg></span></div><p class="price n">70,000원</p><p class="meta">망원동 · 2일 전</p></div>
+        <div class="card"><div class="pic"><img src="{{IMG:camping}}"></div><div class="ttl"><h3>캠핑 의자 2개</h3><span class="like-s"><svg class="ic s"><use href="#i-heart"/></svg></span></div><p class="price n">15,000원</p><p class="meta">망원동 · 2일 전</p></div>
+        <div class="card"><div class="pic"><img src="{{IMG:chair}}"><span class="state">예약중</span></div><div class="ttl"><h3>이케아 포엥 암체어</h3><span class="like-s"><svg class="ic s"><use href="#i-heart"/></svg></span></div><p class="price n">35,000원</p><p class="meta">서교동 · 3일 전</p></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- P2 PC 상세 -->
+<div class="f pc" data-name="v4 / P2 PC 상세">
+  <div class="pc-top"><span class="logo">{{LOGO}}</span><span class="appbar" style="padding:0;height:auto"><span class="town" style="font-size:16px">망원동 <svg class="ic s"><use href="#i-down"/></svg></span></span><div class="search"><svg class="ic s"><use href="#i-search"/></svg>망원동 근처에서 찾기</div><nav><b>홈</b><span>경매</span><span>채팅</span><span>찜</span><button class="btn sm"><svg class="ic s"><use href="#i-plus"/></svg>내 물건 팔기</button></nav></div>
+  <div class="pc-detail">
+    <div class="main"><img src="{{IMG:keyboard}}"><div class="thumbs"><img class="on" src="{{IMG:keyboard}}"><img src="{{IMG:mouse}}"><img src="{{IMG:keyboard}}"></div></div>
+    <div class="pc-side">
+      <h2>레오폴드 FC750R 갈축</h2>
+      <p class="meta">디지털기기 · 망원동 · 12분 전</p>
+      <p class="big n">58,000원</p>
+      <span class="badge safe" style="justify-self:start;margin-top:-6px"><svg class="ic xs"><use href="#i-shield"/></svg>안전결제 가능</span>
+      <div style="display:grid;grid-template-columns:52px 1fr;gap:8px"><button class="btn line" style="padding:0"><svg class="ic"><use href="#i-heart"/></svg></button><button class="btn">거래 제안하기</button></div>
+      <div class="seller"><div class="av"></div><div class="who"><b>지우</b><p>망원동 · 응답 10분 안</p></div><div class="trust"><b class="n">거래 23</b><p>후기 4.9</p></div></div>
+      <p class="desc">작년 봄에 사서 회사에서만 썼어요. 키캡 번들이랑 박스 있어요. 망원역 근처면 퇴근길에 드릴 수 있어요.</p>
+    </div>
+  </div>
+</div>
+
+</div>
+</body>
+</html>
