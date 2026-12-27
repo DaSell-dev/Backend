@@ -13,6 +13,7 @@ public record ListingSearchCondition(
         Long minPrice,
         Long maxPrice,
         Set<ListingStatus> statuses,
+        String keyword,
         Long cursor,
         int size
 ) {

@@ -141,6 +141,25 @@ class ListingApiTest extends IntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void 검색어로_제목_일부를_찾고_공백만_있으면_무시한다() throws Exception {
+        region(seller, "울릉읍", lng, lat);
+        long id = id(create(seller, 10_000));
+        region(buyer, "울릉읍", lng, lat);
+        search(buyer, "categoryId=" + category + "&q=" + " 보드 ")
+                .andExpect(jsonPath("$.data.items", hasSize(1)))
+                .andExpect(jsonPath("$.data.items[0].id").value(id));
+        search(buyer, "categoryId=" + category + "&q=" + "마우스").andExpect(jsonPath("$.data.items", hasSize(0)));
+        search(buyer, "categoryId=" + category + "&q=" + "   ").andExpect(jsonPath("$.data.items", hasSize(1)));
+    }
+
+    @Test
+    void 검색어는_50자까지만() throws Exception {
+        region(buyer, "울릉읍", lng, lat);
+        mvc.perform(get("/api/v1/listings?q=" + "가".repeat(51)).header("Authorization", buyer))
+                .andExpect(status().isBadRequest());
+    }
+
     private String bearer() {
         User user = userRepository.save(User.builder()
                 .kakaoId(ThreadLocalRandom.current().nextLong(1, Long.MAX_VALUE)).nickname("t").build());

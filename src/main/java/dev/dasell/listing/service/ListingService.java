@@ -61,16 +61,25 @@ public class ListingService {
     /** 내 동네 기준 반경 검색. size+1개를 읽어 다음 페이지가 있는지 판단한다. */
     @Transactional(readOnly = true)
     public GlobalResponse<ListingPageResponseDto> search(Long userId, int radiusKm, Long categoryId, Long minPrice,
-                                                         Long maxPrice, boolean onSaleOnly, Long cursor, int size) {
+                                                         Long maxPrice, boolean onSaleOnly, String q, Long cursor, int size) {
         User user = regionSetUser(userId);
         Set<ListingStatus> statuses = onSaleOnly ? EnumSet.of(ListingStatus.ON_SALE) : VISIBLE;
         List<Listing> rows = listingQueryRepository.search(new ListingSearchCondition(
                 user.getLocation().getX(), user.getLocation().getY(), radiusKm * 1000,
-                categoryId, minPrice, maxPrice, statuses, cursor, size + 1));
+                categoryId, minPrice, maxPrice, statuses, keyword(q), cursor, size + 1));
         boolean hasNext = rows.size() > size;
         List<Listing> page = hasNext ? rows.subList(0, size) : rows;
         Long nextCursor = hasNext ? page.get(page.size() - 1).getId() : null;
         return GlobalResponse.ok(new ListingPageResponseDto(page.stream().map(ListingSummaryDto::from).toList(), nextCursor));
+    }
+
+    /** 앞뒤 공백을 떼고, 비면 검색어 없음으로 본다 */
+    private static String keyword(String q) {
+        if (q == null) {
+            return null;
+        }
+        String trimmed = q.strip();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     /** 0행이면 왜 실패했는지 다시 읽어서 구분한다. 실패 사유 조회는 판정이 아니라 응답 코드 선택용이다. */
