@@ -15,8 +15,8 @@ public class SwaggerConfiguration {
     @Bean
     public OpenAPI openAPI() {
         Info info = new Info()
-                .title("dasell API")
-                .description("dasell API")
+                .title("DaSell API")
+                .description("DaSell API")
                 .version("v1.0.0");
 
         SecurityScheme securityScheme = new SecurityScheme()
