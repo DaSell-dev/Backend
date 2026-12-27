@@ -20,7 +20,7 @@ import java.util.concurrent.Future;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 한 매물에 들어온 제안 100개를 동시에 수락할 때 예약 방식별로 몇 건이 성공하는지 잰다.
+ * 한 매물에 수락 요청 100개가 동시에 몰릴 때 예약 방식별로 몇 건이 성공하는지 잰다.
  * DB 제약이 결과를 가리지 않도록 제약이 없는 실험용 테이블을 쓴다.
  */
 @Tag("experiment")

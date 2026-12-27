@@ -36,7 +36,7 @@ class SchemaTest extends IntegrationTest {
     }
 
     @Test
-    void 구매자_100명의_제안을_동시에_수락해도_예약은_하나() throws Exception {
+    void 한_매물에_수락_요청_100개가_동시에_몰려도_예약은_하나() throws Exception {
         List<Long> offers = java.util.stream.IntStream.range(0, 100).mapToObj(i -> offer(user())).toList();
         try (var pool = Executors.newFixedThreadPool(20)) {
             var results = pool.invokeAll(offers.stream().map(id -> (Callable<Boolean>) () -> agree(id)).toList());
