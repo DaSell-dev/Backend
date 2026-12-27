@@ -23,6 +23,12 @@ def main() -> None:
     out = out.replace("{{WORDMARK_BIG}}", mark(240))
     lock = lambda f: re.sub(r"<!--.*?-->", "", (ASSETS / f).read_text(), flags=re.S)
     out = out.replace("{{LOCKUP_LIGHT}}", lock("lockup-04.svg")).replace("{{LOCKUP_DARK}}", lock("lockup-04-dark.svg"))
+    # DARK_FRAMES: 화면 1~5-1을 복제해 다크 버전을 만든다
+    frames = re.findall(r'(<!-- [1-5][^>]*-->\n<div class="frame" data-name="([^"]+)">.*?\n</div>\n)', out, flags=re.S)
+    dark = "".join(f.replace('<div class="frame" data-name="' + n + '">', '<div class="frame dk" data-name="' + n + ' (다크)">', 1) for f, n in frames)
+    out = out.replace("<!-- 로고 시트 -->", "<!-- 다크 -->\n" + dark + "<!-- 로고 시트 -->", 1)
+    dark = dark.replace("#4B26C8", "#A08CFF")  # 다크에서는 로고 보라도 밝게
+    print("dark frames", len(frames))
     dest = HERE.parent / "DaSell Design v2.html"
     dest.write_text(out)
     print(dest, len(out))

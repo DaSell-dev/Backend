@@ -10,10 +10,21 @@
 :root {
   --paper: #f4f2ee; --surface: #fbfaf8; --sunk: #ebe8e2; --ink: #1b1a1f; --muted: #6f6b74; --line: #e2ded6;
   --brand: #4B26C8; --brand-ink: #ffffff; --brand-soft: #ebe6fb;
-  --dot: #FF632E; --dot-soft: #ffe9e0; --ok: #1f7a4d;
+  --dot: #FF632E; --dot-soft: #ffe9e0; --dot-ink: #b53d12; --ok: #1f7a4d;
+  --warn-bg: #fff4ef; --warn-line: #ffd5c4; --due-ink: #8f300d; --photo: #cfc9bf; --av: #b9b2c9; --sheet-dim: rgb(0 0 0 / .35);
   --num: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
   --font: "Pretendard", system-ui, sans-serif;
 }
+/* 다크 모드: 대표색은 밝게(#A08CFF), 버튼 글자는 어둡게. 점은 그대로 */
+.frame.dk {
+  --paper: #0e0d12; --surface: #17151c; --sunk: #24212b; --ink: #f1eff5; --muted: #9a95a3; --line: #2b2833;
+  --brand: #A08CFF; --brand-ink: #131118; --brand-soft: #2a2347;
+  --dot: #FF7A4D; --dot-soft: #3b2219; --dot-ink: #ffa27f; --ok: #4fc58a;
+  --warn-bg: #2a1a14; --warn-line: #5a3020; --due-ink: #ffb391; --photo: #3a3640; --av: #4a4456; --sheet-dim: rgb(0 0 0 / .6);
+  color: var(--ink);
+}
+.frame.dk .ph { filter: brightness(.42) saturate(.8); }
+.frame.dk .sheet { box-shadow: 0 -8px 30px rgb(0 0 0 / .5); }
 * { box-sizing: border-box; margin: 0; }
 body { font-family: var(--font); background: #d8d5cf; color: var(--ink); -webkit-font-smoothing: antialiased; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
@@ -51,19 +62,19 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .row .price { font-size: 16px; font-weight: 700; }
 .chip { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-top: 6px; }
 .chip.res { background: var(--sunk); color: var(--ink); }
-.chip.live { background: var(--dot-soft); color: #b53d12; }
+.chip.live { background: var(--dot-soft); color: var(--dot-ink); }
 .count { font-size: 12px; color: var(--muted); margin-top: 6px; }
 .tabbar { height: 74px; flex: none; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 0 18px; font-size: 11px; color: var(--muted); background: var(--surface); }
 .tabbar span { display: grid; place-items: center; gap: 3px; }
 .tabbar span.on { color: var(--ink); font-weight: 700; }
 .tabbar svg { width: 22px; height: 22px; }
-.sell { position: absolute; right: 16px; bottom: 90px; height: 48px; padding: 0 18px; border-radius: 24px; background: var(--brand); color: #fff; font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+.sell { position: absolute; right: 16px; bottom: 90px; height: 48px; padding: 0 18px; border-radius: 24px; background: var(--brand); color: var(--brand-ink); font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; }
 
 /* 상세 */
-.hero { height: 300px; background: #cfc9bf; position: relative; }
+.hero { height: 300px; background: var(--photo); position: relative; }
 .hero .idx { position: absolute; right: 14px; bottom: 12px; font-size: 12px; color: #fff; background: rgb(0 0 0 / .45); padding: 3px 8px; border-radius: 10px; }
 .seller { display: grid; grid-template-columns: 40px 1fr; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); align-items: center; }
-.av { width: 40px; height: 40px; border-radius: 50%; background: #b9b2c9; }
+.av { width: 40px; height: 40px; border-radius: 50%; background: var(--av); }
 .seller b { font-size: 15px; }
 .seller .stats { display: flex; gap: 12px; font-size: 13px; color: var(--muted); margin-top: 2px; }
 .seller .stats b { font-size: 13px; color: var(--ink); font-weight: 700; }
@@ -76,7 +87,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .cta .p { flex: 1; }
 .cta .p b { font-size: 20px; }
 .cta .p small { display: block; font-size: 12px; color: var(--muted); }
-.btn { height: 50px; padding: 0 20px; border-radius: 8px; background: var(--brand); color: #fff; font-weight: 700; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; }
+.btn { height: 50px; padding: 0 20px; border-radius: 8px; background: var(--brand); color: var(--brand-ink); font-weight: 700; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; }
 .btn.block { width: 100%; }
 .btn.ghost { background: var(--sunk); color: var(--ink); }
 
@@ -85,10 +96,10 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .ctx .ph { width: 44px; height: 44px; }
 .ctx b { font-size: 14px; font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ctx span { font-size: 13px; }
-.ctx .offer-btn { height: 34px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--ink); font-size: 13px; font-weight: 700; }
+.ctx .offer-btn { height: 34px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--ink); color: var(--ink); font-size: 13px; font-weight: 700; }
 .thread { background: var(--paper); height: 100%; padding: 14px 14px 0; display: flex; flex-direction: column; gap: 8px; justify-content: flex-end; }
 .m { max-width: 74%; padding: 9px 12px; border-radius: 14px; font-size: 15px; line-height: 1.45; background: var(--surface); }
-.m.me { align-self: flex-end; background: var(--brand); color: #fff; border-bottom-right-radius: 4px; }
+.m.me { align-self: flex-end; background: var(--brand); color: var(--brand-ink); border-bottom-right-radius: 4px; }
 .m.them { border-bottom-left-radius: 4px; }
 .m time { display: block; }
 .card { align-self: flex-end; width: 82%; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
@@ -101,8 +112,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .card .acts { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 0 12px 12px; }
 .card .acts .btn { height: 42px; font-size: 14px; }
 .sys { align-self: center; font-size: 12px; color: var(--muted); text-align: center; line-height: 1.5; padding: 4px 0; }
-.sys b { color: #b53d12; font-weight: 700; }
-.warn { align-self: stretch; background: #fff4ef; border: 1px solid #ffd5c4; border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.5; }
+.sys b { color: var(--dot-ink); font-weight: 700; }
+.warn { align-self: stretch; background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.5; }
 .warn q { font-weight: 700; quotes: "“" "”"; }
 .compose { flex: none; display: flex; gap: 8px; align-items: center; padding: 10px 12px 26px; border-top: 1px solid var(--line); background: var(--surface); }
 .compose .plus { width: 40px; height: 40px; border-radius: 8px; background: var(--sunk); display: grid; place-items: center; font-size: 20px; }
@@ -110,7 +121,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 /* 결제 */
 .pay { padding: 18px 16px; display: grid; gap: 18px; }
-.deadline { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 14px; border-radius: 8px; background: var(--dot-soft); font-size: 14px; color: #8f300d; }
+.deadline { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 14px; border-radius: 8px; background: var(--dot-soft); font-size: 14px; color: var(--due-ink); }
 .deadline b { font-size: 16px; }
 .lines { border-top: 1px solid var(--ink); }
 .ln { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
@@ -138,7 +149,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .log li span:last-child { color: var(--muted); font-size: 13px; }
 .issue { display: block; text-align: center; padding: 18px; font-size: 14px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 16px 16px 0 0; padding: 22px 20px 30px; box-shadow: 0 -8px 30px rgb(0 0 0 / .15); }
-.dim { position: absolute; inset: 0; background: rgb(0 0 0 / .35); }
+.dim { position: absolute; inset: 0; background: var(--sheet-dim); }
 .sheet h3 { font-size: 19px; font-weight: 800; }
 .sheet p { font-size: 14px; color: var(--muted); margin-top: 8px; }
 .sheet .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 20px; }
