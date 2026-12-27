@@ -105,8 +105,8 @@ class SchemaTest extends IntegrationTest {
                 "INSERT INTO chat_room (listing_id, seller_id, buyer_id) VALUES (?, ?, ?) RETURNING id",
                 Long.class, listing, seller, buyer);
         return jdbc.queryForObject("""
-                INSERT INTO trade_offer (chat_room_id, listing_id, seller_id, buyer_id, proposed_by, price, trade_date)
-                VALUES (?, ?, ?, ?, ?, 45000, current_date + 1) RETURNING id""",
+                INSERT INTO trade_offer (chat_room_id, listing_id, seller_id, buyer_id, proposed_by, price, trade_date, place)
+                VALUES (?, ?, ?, ?, ?, 45000, current_date + 1, '망원역') RETURNING id""",
                 Long.class, room, listing, seller, buyer, buyer);
     }
 
