@@ -56,4 +56,9 @@ public class User {
     @UpdateTimestamp
     @Column(nullable = false)
     private Instant updatedAt;
+
+    public void changeRegion(String regionName, Point location) {
+        this.regionName = regionName;
+        this.location = location;
+    }
 }
