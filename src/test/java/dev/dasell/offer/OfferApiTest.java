@@ -32,7 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** 거래 제안 API. 첫 연락 → 역제안 → 수락(예약). */
+/** 거래 제안 API. 첫 연락 → 역제안 → 수락(예약). 진행 상태는 trade_deal, 제안은 기록만. */
 class OfferApiTest extends IntegrationTest {
     static final LocalDate TOMORROW = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(1);
 
@@ -65,14 +65,15 @@ class OfferApiTest extends IntegrationTest {
     }
 
     @Test
-    void 첫_연락은_제안과_함께_채팅방을_만든다() throws Exception {
+    void 첫_연락은_제안과_함께_채팅방과_협상을_만든다() throws Exception {
         String buyer = bearer();
         firstContact(buyer, 55_000, TOMORROW, "망원역 2번 출구")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.chatRoomId").exists())
-                .andExpect(jsonPath("$.data.status").value("PROPOSED"))
-                .andExpect(jsonPath("$.data.place").value("망원역 2번 출구"))
-                .andExpect(jsonPath("$.data.price").value(55_000));
+                .andExpect(jsonPath("$.data.status").value("NEGOTIATING"))
+                .andExpect(jsonPath("$.data.pendingOffer.place").value("망원역 2번 출구"))
+                .andExpect(jsonPath("$.data.pendingOffer.price").value(55_000))
+                .andExpect(jsonPath("$.data.offers.length()").value(1));
     }
 
     @Test
@@ -92,58 +93,69 @@ class OfferApiTest extends IntegrationTest {
     }
 
     @Test
-    void 역제안하면_이전_대기_제안은_REPLACED() throws Exception {
+    void 역제안하면_새_제안이_대기_제안이_되고_이전_제안은_기록으로_남는다() throws Exception {
         String buyer = bearer();
         Map<String, Object> first = data(firstContact(buyer, 50_000, TOMORROW, "망원역"));
         long room = num(first, "chatRoomId");
+        long firstOffer = pendingId(first);
         Map<String, Object> counter = data(offer(seller, "/api/v1/chat-rooms/" + room + "/offers", 56_000, TOMORROW, "망원역"));
-        assertThat(counter.get("status")).isEqualTo("PROPOSED");
-        assertThat(jdbc.queryForObject("SELECT cancel_reason FROM trade_offer WHERE id = ?", String.class,
-                num(first, "id"))).isEqualTo("REPLACED");
-        mvc.perform(get("/api/v1/chat-rooms/" + room + "/offers").header("Authorization", buyer))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(2));
+        assertThat(pendingId(counter)).isNotEqualTo(firstOffer);
+        mvc.perform(get("/api/v1/chat-rooms/" + room + "/deal").header("Authorization", buyer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.offers.length()").value(2))
+                .andExpect(jsonPath("$.data.pendingOffer.price").value(56_000));
+        // 이전 제안은 더 이상 수락할 수 없다
+        mvc.perform(post("/api/v1/offers/" + firstOffer + "/accept").header("Authorization", seller))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("O4091"));
     }
 
     @Test
     void 본인이_보낸_제안은_수락할_수_없고_상대는_수락할_수_있다() throws Exception {
         String buyer = bearer();
-        long offer = num(data(firstContact(buyer, 55_000, TOMORROW, "망원역")), "id");
+        long offer = pendingId(data(firstContact(buyer, 55_000, TOMORROW, "망원역")));
         mvc.perform(post("/api/v1/offers/" + offer + "/accept").header("Authorization", buyer))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("O4031"));
         mvc.perform(post("/api/v1/offers/" + offer + "/accept").header("Authorization", seller))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.status").value("AGREED"))
+                .andExpect(jsonPath("$.data.status").value("RESERVED"))
+                .andExpect(jsonPath("$.data.agreedOffer.id").value(offer))
+                .andExpect(jsonPath("$.data.pendingOffer").doesNotExist())
                 .andExpect(jsonPath("$.data.paymentDueAt").exists());
         assertThat(jdbc.queryForObject("SELECT status FROM listing WHERE id = ?", String.class, listing))
                 .isEqualTo("RESERVED");
     }
 
     @Test
-    void 수락하면_다른_구매자의_대기_제안은_취소되고_새_제안도_못_한다() throws Exception {
+    void 수락하면_다른_구매자의_협상은_끝나고_새_제안도_못_한다() throws Exception {
         String a = bearer(), b = bearer();
-        long offerA = num(data(firstContact(a, 55_000, TOMORROW, "망원역")), "id");
-        long offerB = num(data(firstContact(b, 54_000, TOMORROW, "망원역")), "id");
-        mvc.perform(post("/api/v1/offers/" + offerA + "/accept").header("Authorization", seller)).andExpect(status().isOk());
-        assertThat(jdbc.queryForObject("SELECT cancel_reason FROM trade_offer WHERE id = ?", String.class, offerB))
+        Map<String, Object> dealA = data(firstContact(a, 55_000, TOMORROW, "망원역"));
+        Map<String, Object> dealB = data(firstContact(b, 54_000, TOMORROW, "망원역"));
+        mvc.perform(post("/api/v1/offers/" + pendingId(dealA) + "/accept").header("Authorization", seller))
+                .andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT close_reason FROM trade_deal WHERE id = ?", String.class, num(dealB, "id")))
                 .isEqualTo("OTHER_RESERVED");
         firstContact(bearer(), 58_000, TOMORROW, "망원역")
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("O4092"));
     }
 
     @Test
-    void 거절은_받은_쪽만_철회는_보낸_쪽만() throws Exception {
+    void 거절과_철회는_대기_제안만_비우고_협상은_이어진다() throws Exception {
         String buyer = bearer();
-        long o1 = num(data(firstContact(buyer, 55_000, TOMORROW, "망원역")), "id");
+        Map<String, Object> d = data(firstContact(buyer, 55_000, TOMORROW, "망원역"));
+        long room = num(d, "chatRoomId");
+        long o1 = pendingId(d);
         mvc.perform(post("/api/v1/offers/" + o1 + "/reject").header("Authorization", buyer)).andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/offers/" + o1 + "/reject").header("Authorization", seller))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.cancelReason").value("REJECTED"));
-        long room = num(data(firstContact(buyer, 56_000, TOMORROW, "망원역")), "chatRoomId");
-        long o2 = jdbc.queryForObject("SELECT id FROM trade_offer WHERE chat_room_id = ? AND status = 'PROPOSED'", Long.class, room);
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("NEGOTIATING"))
+                .andExpect(jsonPath("$.data.pendingOffer").doesNotExist());
+        long o2 = pendingId(data(offer(buyer, "/api/v1/chat-rooms/" + room + "/offers", 56_000, TOMORROW, "망원역")));
         mvc.perform(post("/api/v1/offers/" + o2 + "/withdraw").header("Authorization", seller)).andExpect(status().isForbidden());
-        mvc.perform(post("/api/v1/offers/" + o2 + "/withdraw").header("Authorization", buyer))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.cancelReason").value("WITHDRAWN"));
+        mvc.perform(post("/api/v1/offers/" + o2 + "/withdraw").header("Authorization", buyer)).andExpect(status().isOk());
         mvc.perform(post("/api/v1/offers/" + o2 + "/accept").header("Authorization", seller))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("O4091"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM trade_offer WHERE deal_id = ?", Integer.class, num(d, "id")))
+                .isEqualTo(2);
     }
 
     @Test
@@ -151,7 +163,7 @@ class OfferApiTest extends IntegrationTest {
         int n = 20;
         List<Long> offers = new ArrayList<>();
         for (int i = 0; i < n; i++) {
-            offers.add(num(data(firstContact(bearer(), 50_000 + i * 100, TOMORROW, "망원역")), "id"));
+            offers.add(pendingId(data(firstContact(bearer(), 50_000 + i * 100, TOMORROW, "망원역"))));
         }
         ExecutorService pool = Executors.newFixedThreadPool(n);
         CountDownLatch start = new CountDownLatch(1);
@@ -172,12 +184,12 @@ class OfferApiTest extends IntegrationTest {
 
         assertThat(statuses.stream().filter(s -> s == 200).count()).isEqualTo(1);
         assertThat(statuses.stream().filter(s -> s == 409).count()).isEqualTo(n - 1);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM trade_offer WHERE listing_id = ? AND status = 'AGREED'",
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM trade_deal WHERE listing_id = ? AND status = 'RESERVED'",
                 Integer.class, listing)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM trade_offer WHERE listing_id = ? AND status = 'PROPOSED'",
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM trade_deal WHERE listing_id = ? AND status = 'NEGOTIATING'",
                 Integer.class, listing)).isZero();
         assertThat(jdbc.queryForObject("""
-                SELECT l.buyer_id = o.buyer_id FROM listing l JOIN trade_offer o ON o.listing_id = l.id AND o.status = 'AGREED'
+                SELECT l.buyer_id = d.buyer_id FROM listing l JOIN trade_deal d ON d.listing_id = l.id AND d.status = 'RESERVED'
                  WHERE l.id = ?""", Boolean.class, listing)).isTrue();
     }
 
@@ -198,6 +210,11 @@ class OfferApiTest extends IntegrationTest {
 
     private Map<String, Object> data(ResultActions r) throws Exception {
         return JsonPath.read(r.andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.data");
+    }
+
+    @SuppressWarnings("unchecked")
+    private long pendingId(Map<String, Object> deal) {
+        return num((Map<String, Object>) deal.get("pendingOffer"), "id");
     }
 
     private long num(Map<String, Object> m, String key) {

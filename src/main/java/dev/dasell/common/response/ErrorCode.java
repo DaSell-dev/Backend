@@ -23,7 +23,8 @@ public enum ErrorCode {
     OFFER_OWN_LISTING("O4033", "본인 매물에는 제안할 수 없습니다.", 403),
     CHAT_ROOM_NOT_FOUND("O4041", "채팅방을 찾을 수 없습니다.", 404),
     OFFER_NOT_FOUND("O4042", "거래 제안을 찾을 수 없습니다.", 404),
-    OFFER_NOT_PENDING("O4091", "답을 기다리는 제안이 아닙니다.", 409),
+    DEAL_NOT_FOUND("O4043", "진행 중인 거래가 없습니다.", 404),
+    OFFER_NOT_PENDING("O4091", "답을 기다리는 제안이 아니거나 그 사이 바뀌었습니다.", 409),
     LISTING_NOT_AVAILABLE("O4092", "이미 예약됐거나 판매 중이 아닌 매물입니다.", 409),
     UNKNOWN_ERROR("C500", "오류가 발생하였습니다.", 500);
 
