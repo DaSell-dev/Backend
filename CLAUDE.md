@@ -1,5 +1,6 @@
 # DaSell (다셀)
 
+- 레포: 백엔드 https://github.com/DaSell-dev/Backend, 웹 프론트 https://github.com/DaSell-dev/Frontend (조직 DaSell-dev)
 - 화면과 문서의 이름은 DaSell. 패키지, DB, 폴더처럼 코드에서 쓰는 이름만 소문자 dasell
 
 - 기획, 정책, 설계의 원본은 노션: https://app.notion.com/p/4428d842fc0e81738f87e8e16a83765b
