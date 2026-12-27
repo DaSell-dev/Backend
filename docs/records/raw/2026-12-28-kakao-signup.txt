@@ -1,0 +1,23 @@
+KakaoSignupExperiment 3회 (2026-12-28, Apple M5 Pro 노트북, Testcontainers imresamu/postgis:17-3.5)
+`./gradlew experiment --tests '*KakaoSignupExperiment*'`를 3번 돌린 build/experiments/kakao-signup.txt
+
+### run 1
+rounds=50 requests=20 threads=20 pool=30
+방식 | 중복 가입된 회원 | 초과 가입 | 실패한 요청 | 요청 p50(ms) | 요청 p95(ms)
+조회 후 저장 (UNIQUE 없음) | 50/50 | 928 | 0/1000 | 1.45 | 1.92
+조회 후 저장 + UNIQUE | 0/50 | 0 | 944/1000 | 1.78 | 2.19
+INSERT ON CONFLICT + 재조회 | 0/50 | 0 | 0/1000 | 2.17 | 2.51
+
+### run 2
+rounds=50 requests=20 threads=20 pool=30
+방식 | 중복 가입된 회원 | 초과 가입 | 실패한 요청 | 요청 p50(ms) | 요청 p95(ms)
+조회 후 저장 (UNIQUE 없음) | 50/50 | 924 | 0/1000 | 1.36 | 1.63
+조회 후 저장 + UNIQUE | 0/50 | 0 | 938/1000 | 1.75 | 2.40
+INSERT ON CONFLICT + 재조회 | 0/50 | 0 | 0/1000 | 2.11 | 2.47
+
+### run 3
+rounds=50 requests=20 threads=20 pool=30
+방식 | 중복 가입된 회원 | 초과 가입 | 실패한 요청 | 요청 p50(ms) | 요청 p95(ms)
+조회 후 저장 (UNIQUE 없음) | 50/50 | 927 | 0/1000 | 1.38 | 1.70
+조회 후 저장 + UNIQUE | 0/50 | 0 | 946/1000 | 1.81 | 2.16
+INSERT ON CONFLICT + 재조회 | 0/50 | 0 | 0/1000 | 2.17 | 2.60

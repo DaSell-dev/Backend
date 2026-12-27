@@ -5,6 +5,7 @@
 | # | 주제 | 고치기 전 | 고친 뒤 |
 |---|---|---|---|
 | 1 | 한 매물에 수락 요청 100개 동시 | 매물 50개 전부 중복 예약 | 중복 0 |
+| 3 | 같은 사람의 첫 카카오 로그인 20개 동시 | 조회 후 저장: 50명 전부 중복 가입 (UNIQUE만 두면 요청 938~946/1000건 실패) | 중복 0, 실패 0 |
 
 ## 1. 한 매물에 수락 요청 100개가 동시에 몰리면 (2026-12-26)
 
@@ -29,3 +30,34 @@
 - 수락 API는 아직 없다. API를 만들면 HTTP로 다시 잰다
 
 **다시 재기.** `./gradlew experiment` → `build/experiments/reservation.txt`. 원본: [raw/2026-12-26-reservation.txt](raw/2026-12-26-reservation.txt)
+
+## 3. 같은 사람의 첫 카카오 로그인이 동시에 몰리면 (2026-12-28)
+
+**문제.** `POST /auth/kakao`는 카카오 회원번호(kakao_id)로 회원을 찾고, 없으면 가입시킨다. "조회해서 없으면 저장"으로 짜면 같은 사람의 첫 로그인이 겹칠 때(로그인 버튼 연타, 앱 재전송, 폰과 PC 동시 로그인) 여러 요청이 모두 "없음"을 보고 각자 가입시킨다. `users.kakao_id`에는 V1부터 UNIQUE가 있어서 중복 행은 DB가 막지만, 그러면 진 요청은 UNIQUE 위반 예외로 끝나 사용자에게 로그인 실패(500)가 된다. 실험은 겹침이 확실히 일어나도록 20개로 키웠다.
+
+**방법.** 같은 kakao_id로 가입 요청 20개를 동시에 보내는 것을 회원 50명으로 반복했다(1000건). 카카오 호출은 빼고 회원 조회·가입 트랜잭션만 쟀다(실제 코드도 카카오 호출은 트랜잭션 밖). 실험용 테이블 두 개를 썼다: UNIQUE 없는 `exp_user_plain`, UNIQUE 있는 `exp_user_unique`.
+- 조회 후 저장 (UNIQUE 없음): `SELECT` → 없으면 `INSERT`
+- 조회 후 저장 + UNIQUE: 같은 코드, UNIQUE 있는 테이블
+- INSERT ON CONFLICT + 재조회: `SELECT` → 없으면 `INSERT ... ON CONFLICT (kakao_id) DO NOTHING` → 다시 `SELECT` (`UserRepository.insertIfAbsent`, `UserService.findOrCreateByKakao`와 같은 SQL)
+
+**결과.** 3번 실행한 값의 범위.
+
+| 방식 | 중복 가입된 회원 | 초과 가입 | 실패한 요청 | 요청 p50 | 요청 p95 |
+|---|---|---|---|---|---|
+| 조회 후 저장 (UNIQUE 없음) | 50/50 | 924~928건 | 0/1000 | 1.36~1.45ms | 1.63~1.92ms |
+| 조회 후 저장 + UNIQUE | 0/50 | 0건 | 938~946/1000 | 1.75~1.81ms | 2.16~2.40ms |
+| **INSERT ON CONFLICT + 재조회 (선택)** | 0/50 | 0건 | 0/1000 | 2.11~2.17ms | 2.47~2.60ms |
+
+- UNIQUE가 없으면 거의 모든 요청이 가입시켜, 한 사람당 평균 약 19.5명이 생겼다
+- UNIQUE만 두면 중복은 0이지만 동시 요청의 약 94%가 에러로 끝났다
+- ON CONFLICT는 진 요청이 먼저 넣은 트랜잭션이 끝날 때까지 기다렸다가 0행으로 넘어가고, 재조회로 같은 회원을 받는다. 그만큼 p50이 약 0.3~0.4ms 늘었다
+
+**선택.** INSERT ON CONFLICT DO NOTHING + 재조회. 중복과 실패가 모두 0이고, V1에 이미 있는 UNIQUE를 그대로 써서 스키마 변경이 없다. 예외를 잡고 재조회하는 방식도 결과는 같지만, PostgreSQL은 트랜잭션 안에서 에러가 나면 그 트랜잭션을 더 못 써서 새 트랜잭션을 열어야 하므로 제외했다. 실제 API 경로(`KakaoLoginService.login`, 가짜 KakaoClient)도 `KakaoLoginConcurrencyTest`가 20개 동시 × 5회로 "회원 1명, 실패 0"을 확인한다.
+
+**한계.**
+- 노트북 한 대(Apple M5 Pro)에서 DB와 테스트를 같이 돌린 값이다. 절대 시간보다 방식끼리의 차이로 본다
+- 카카오 호출(실제로는 수십~수백 ms)을 뺐다. 실제로는 요청이 시작되는 시각이 더 흩어져 겹침이 줄어든다. 이 실험은 겹쳤을 때 무슨 일이 생기는지를 본다
+- 같은 사람 20개 동시는 현실보다 크다. 실제로는 2~3개다
+- HTTP와 JWT 발급은 재지 않았다
+
+**다시 재기.** `./gradlew experiment --tests '*KakaoSignupExperiment*'` → `build/experiments/kakao-signup.txt`. 원본: [raw/2026-12-28-kakao-signup.txt](raw/2026-12-28-kakao-signup.txt)
