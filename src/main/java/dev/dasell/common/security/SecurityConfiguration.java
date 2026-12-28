@@ -55,6 +55,7 @@ public class SecurityConfiguration {
         httpSecurity.authorizeHttpRequests(authorize ->
                 authorize.requestMatchers(
                                 "/api/v1/auth/reissue",
+                                "/api/v1/auth/kakao",
                                 "/actuator/health",
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",

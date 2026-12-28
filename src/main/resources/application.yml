@@ -29,6 +29,12 @@ jwt:
   refresh-token:
     expire-time: ${JWT_REFRESH_TOKEN_EXPIRE_TIME:604800000}
 
+# 카카오 로그인. 키는 환경변수로만 받는다. KAKAO_REDIRECT_URIS는 쉼표로 여러 개
+kakao:
+  rest-api-key: ${KAKAO_REST_API_KEY:}
+  client-secret: ${KAKAO_CLIENT_SECRET:}
+  redirect-uris: ${KAKAO_REDIRECT_URIS:}
+
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
