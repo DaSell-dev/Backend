@@ -17,7 +17,7 @@ import static dev.dasell.listing.data.repository.ListingConditions.*;
 public class ListingQueryRepository {
     private final JPAQueryFactory query;
 
-    /** 동네 매물 검색. 최신순, 커서 페이지. */
+    /** 동네 매물 검색. 검색어가 있으면 제목 부분 일치. 최신순, 커서 페이지. */
     public List<Listing> search(ListingSearchCondition c) {
         return query.selectFrom(listing)
                 .where(
@@ -27,6 +27,7 @@ public class ListingQueryRepository {
                         priceGoe(c.minPrice()),
                         priceLoe(c.maxPrice()),
                         statusIn(c.statuses()),
+                        titleContains(c.keyword()),
                         idLt(c.cursor()))
                 .orderBy(listing.id.desc())
                 .limit(c.size())

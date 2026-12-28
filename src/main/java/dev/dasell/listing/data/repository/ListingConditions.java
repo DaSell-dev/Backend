@@ -41,6 +41,31 @@ public final class ListingConditions {
         return sellerId == null ? null : listing.sellerId.eq(sellerId);
     }
 
+    /** 이보다 짧은 검색어는 trigram을 못 뽑는다 */
+    static final int TRIGRAM_MIN_LENGTH = 3;
+
+    /**
+     * 제목 부분 검색(대소문자 무시). 검색어의 %, _ 는 글자 그대로 찾도록 이스케이프한다.
+     * <p>
+     * 3글자 이상은 idx_listing_title_trgm(gin_trgm_ops)이 ILIKE를 인덱스로 처리한다.
+     * 2글자 이하는 trigram을 못 뽑아서 trigram 인덱스를 타면 인덱스 전체를 훑어 오히려 느려진다(docs/records 2번, 최대 약 5배).
+     * 그래서 제목을 식으로 감싸 계획기가 trigram 인덱스를 고르지 못하게 하고, 반경(GIST)으로 좁힌 뒤 거른다.
+     */
+    public static BooleanExpression titleContains(String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return null;
+        }
+        String pattern = "%" + escapeLike(keyword) + "%";
+        if (keyword.codePointCount(0, keyword.length()) < TRIGRAM_MIN_LENGTH) {
+            return Expressions.booleanTemplate("concat({0}, '') ilike {1} escape '!'", listing.title, pattern);
+        }
+        return Expressions.booleanTemplate("{0} ilike {1} escape '!'", listing.title, pattern);
+    }
+
+    static String escapeLike(String s) {
+        return s.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+    }
+
     /** 커서 페이지: id가 cursor보다 작은 것. 최신순 목록에 쓴다. */
     public static BooleanExpression idLt(Long cursor) {
         return cursor == null ? null : listing.id.lt(cursor);

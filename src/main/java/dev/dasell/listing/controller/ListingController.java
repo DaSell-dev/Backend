@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -41,17 +42,18 @@ public class ListingController {
     }
 
     @GetMapping
-    @Operation(summary = "내 동네 반경 검색. 최신순, 커서 페이지")
+    @Operation(summary = "내 동네 반경 검색. q가 있으면 제목 부분 검색. 최신순, 커서 페이지")
     public GlobalResponse<ListingPageResponseDto> search(
             @RequestParam(defaultValue = "3") @Min(1) @Max(10) int radiusKm,
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) @Min(0) Long minPrice,
             @RequestParam(required = false) @Min(0) Long maxPrice,
             @RequestParam(defaultValue = "false") boolean onSaleOnly,
+            @RequestParam(required = false) @Size(max = 50) String q,
             @RequestParam(required = false) Long cursor,
             @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
         return listingService.search(SecurityUtil.getUserId(), radiusKm, categoryId, minPrice, maxPrice,
-                onSaleOnly, cursor, size);
+                onSaleOnly, q, cursor, size);
     }
 
     @DeleteMapping("/{id}")
