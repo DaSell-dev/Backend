@@ -58,7 +58,7 @@ class ListingQueryRepositoryTest extends IntegrationTest {
     @Test
     void 값이_없는_조건은_빠진다() {
         List<Long> ids = ids(repository.search(new ListingSearchCondition(
-                null, null, null, category, null, null, null, null, 20)));
+                null, null, null, category, null, null, null, null, null, 20)));
         assertThat(ids).containsExactly(far, nearSold, near2, near1);
     }
 
@@ -93,7 +93,7 @@ class ListingQueryRepositoryTest extends IntegrationTest {
         jdbc.execute("ANALYZE listing");
 
         SqlCapture.SQL.clear();
-        repository.search(new ListingSearchCondition(LNG, LAT, 3_000, null, null, null, null, null, 20));
+        repository.search(new ListingSearchCondition(LNG, LAT, 3_000, null, null, null, null, null, null, 20));
         String sql = SqlCapture.SQL.stream().filter(s -> s.contains("listing")).reduce((a, b) -> b).orElseThrow();
 
         // 바인딩 순서: 경도, 위도, 반경, limit
@@ -108,12 +108,115 @@ class ListingQueryRepositoryTest extends IntegrationTest {
         assertThat(plan).contains("idx_listing_location");
     }
 
+    @Test
+    void 제목_일부로_찾고_영문은_대소문자를_가리지_않는다() {
+        long keyboard = titled("레오폴드 FC750R 갈축", 126.5360, 33.4996);
+        long mouse = titled("로지텍 MX Master 3S", 126.5360, 33.4996);
+        long chair = titled("캠핑 의자 2개", 126.5360, 33.4996);
+
+        assertThat(ids(repository.search(keyword("폴드 FC7")))).containsExactly(keyboard);
+        assertThat(ids(repository.search(keyword("mx master")))).containsExactly(mouse);
+        assertThat(ids(repository.search(keyword("의자")))).containsExactly(chair);
+        assertThat(ids(repository.search(keyword("없는물건")))).isEmpty();
+    }
+
+    @Test
+    void 검색어의_퍼센트와_밑줄은_글자_그대로_찾는다() {
+        long percent = titled("미개봉 100% 새것", 126.5360, 33.4996);
+        titled("미개봉 1000 새것", 126.5360, 33.4996);
+        long underscore = titled("model_x 케이블", 126.5360, 33.4996);
+        titled("modelax 케이블", 126.5360, 33.4996);
+
+        assertThat(ids(repository.search(keyword("100%")))).containsExactly(percent);
+        assertThat(ids(repository.search(keyword("l_x")))).containsExactly(underscore);
+    }
+
+    @Test
+    void 검색어는_반경_커서와_같이_걸린다() {
+        long a = titled("아이패드 미니 6", 126.5360, 33.4996);
+        long b = titled("아이패드 미니 5", 126.5360, 33.4996);
+        long c = titled("아이패드 미니 4", 126.5360, 33.4996);
+        titled("아이패드 미니 6 (먼 곳)", 126.7500, 33.4996);
+
+        List<Long> first = ids(repository.search(
+                new ListingSearchCondition(LNG, LAT, 3_000, category, null, null, null, "아이패드", null, 2)));
+        List<Long> next = ids(repository.search(
+                new ListingSearchCondition(LNG, LAT, 3_000, category, null, null, null, "아이패드", first.get(1), 2)));
+        assertThat(first).containsExactly(c, b);
+        assertThat(next).containsExactly(a);
+    }
+
+    @Test
+    void 제목_검색은_trigram_인덱스를_탄다() {
+        // 인덱스를 고를 만큼 제목이 다른 매물을 깔아 둔다 (2만 개)
+        jdbc.update("""
+                INSERT INTO listing (seller_id, category_id, title, description, price, sale_type, region_name, location)
+                SELECT ?, ?, '매물 ' || md5(g::text), '설명', 1000, 'FIXED', '어딘가',
+                       ST_SetSRID(ST_MakePoint(126 + random() * 3, 34 + random() * 4), 4326)::geography
+                FROM generate_series(1, 20000) g""", seller, category);
+        // GIN은 새 행을 대기 목록(pending list)에 모았다가 VACUUM 때 합친다. 대기 목록이 크면 계획기가 인덱스를 피하므로
+        // 운영에서 autovacuum이 하는 일을 테스트에서 직접 한다
+        jdbc.queryForObject("SELECT gin_clean_pending_list('idx_listing_title_trgm')", Long.class);
+        jdbc.execute("ANALYZE listing");
+
+        SqlCapture.SQL.clear();
+        repository.search(new ListingSearchCondition(null, null, null, null, null, null, null, "레오폴드", null, 20));
+        String plan = explain(lastListingSql(), "%레오폴드%", 20);
+        System.out.println("PLAN:\n" + plan);
+        assertThat(plan).contains("idx_listing_title_trgm");
+    }
+
+    @Test
+    void 두글자_이하_검색어는_trigram_인덱스를_피하고_반경으로_좁힌다() {
+        jdbc.update("""
+                INSERT INTO listing (seller_id, category_id, title, description, price, sale_type, region_name, location)
+                SELECT ?, ?, '매물 ' || md5(g::text), '설명', 1000, 'FIXED', '어딘가',
+                       ST_SetSRID(ST_MakePoint(126 + random() * 3, 34 + random() * 4), 4326)::geography
+                FROM generate_series(1, 20000) g""", seller, category);
+        jdbc.queryForObject("SELECT gin_clean_pending_list('idx_listing_title_trgm')", Long.class);
+        jdbc.execute("ANALYZE listing");
+        long chair = titled("캠핑 의자", 126.5360, 33.4996);
+
+        SqlCapture.SQL.clear();
+        assertThat(ids(repository.search(
+                new ListingSearchCondition(LNG, LAT, 3_000, null, null, null, null, "의자", null, 20)))).contains(chair);
+        String plan = explain(lastListingSql(), LNG, LAT, 3_000.0, "%의자%", 20);
+        System.out.println("PLAN:\n" + plan);
+        assertThat(plan).doesNotContain("idx_listing_title_trgm").contains("idx_listing_location");
+    }
+
+    String lastListingSql() {
+        return SqlCapture.SQL.stream().filter(s -> s.contains("listing")).reduce((a, b) -> b).orElseThrow();
+    }
+
+    /** 바인딩 값을 넣은 SQL의 실행 계획. 문자열은 따옴표로 감싼다 */
+    String explain(String sql, Object... params) {
+        assertThat(sql.chars().filter(ch -> ch == '?').count()).isEqualTo(params.length);
+        String literal = sql;
+        for (Object p : params) {
+            String v = p instanceof String str ? "'" + str.replace("'", "''") + "'" : p.toString();
+            literal = literal.replaceFirst("\\?", java.util.regex.Matcher.quoteReplacement(v));
+        }
+        return String.join("\n", jdbc.queryForList("EXPLAIN " + literal, String.class));
+    }
+
+    ListingSearchCondition keyword(String q) {
+        return new ListingSearchCondition(LNG, LAT, 3_000, category, null, null, null, q, null, 20);
+    }
+
+    long titled(String title, double lng, double lat) {
+        return jdbc.queryForObject("""
+                INSERT INTO listing (seller_id, category_id, title, description, price, sale_type, region_name, location)
+                VALUES (?, ?, ?, '설명', 10000, 'FIXED', '제주시', ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography)
+                RETURNING id""", Long.class, seller, category, title, lng, lat);
+    }
+
     ListingSearchCondition cond(int radius, Long min, Long max, Set<ListingStatus> statuses, Long cursor) {
         return cond(radius, min, max, statuses, cursor, 20);
     }
 
     ListingSearchCondition cond(int radius, Long min, Long max, Set<ListingStatus> statuses, Long cursor, int size) {
-        return new ListingSearchCondition(LNG, LAT, radius, category, min, max, statuses, cursor, size);
+        return new ListingSearchCondition(LNG, LAT, radius, category, min, max, statuses, null, cursor, size);
     }
 
     List<Long> ids(List<Listing> listings) {
